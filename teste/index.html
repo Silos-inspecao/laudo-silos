@@ -1029,14 +1029,14 @@ const RO_EDIT = /^(pick-silo|troca-silo|add-silo|del-silo|fic|st|add-photo|del-p
 let stReg = '';
 let hReg = '', hUni = '';
 let hq = '', hSt = '', hPar = '', hView = 'lista';
-/* prioridade (0 a 100): formato até 50 (elevado 50; plano e melita 20) + idade até 30 (o mais antigo da base 30, o mais novo 0) + não vistoriado 20 (vistoriado 0) */
+/* prioridade (0 a 100): formato até 45 (elevado 45; plano e melita 15) + idade até 40 (o mais antigo da base 40, o mais novo 0) + não vistoriado 15 (vistoriado 0) */
 function prioCtx() { const anos = silosCad().map(anoRef).filter(Boolean); return { min: anos.length ? Math.min(...anos) : 0, max: anos.length ? Math.max(...anos) : 0 }; }
 function prio(c, ctx) {
   if (!c) return null; ctx = ctx || prioCtx();
-  const pf = window.formaDe(c) === 'Elevado' ? 50 : 20, a = anoRef(c);
-  const pi = a ? 30 * (ctx.max - a) / Math.max(1, ctx.max - ctx.min) : 15;
-  const n = Math.round(pf + pi + (ehVist(c) ? 0 : 20));
-  const f = n >= 82 ? 1 : n >= 76 ? 2 : n >= 70 ? 3 : n >= 60 ? 4 : 5;
+  const pf = window.formaDe(c) === 'Elevado' ? 45 : 15, a = anoRef(c);
+  const pi = a ? 40 * (ctx.max - a) / Math.max(1, ctx.max - ctx.min) : 20;
+  const n = Math.round(pf + pi + (ehVist(c) ? 0 : 15));
+  const f = n >= 76 ? 1 : n >= 68 ? 2 : n >= 62 ? 3 : n >= 55 ? 4 : 5;
   return { n, k: String(f), t: 'P' + f, cor: PRI_COR[f], idade: a ? new Date().getFullYear() - a : null };
 }
 const PRI_COR = { 1: '#b71c1c', 2: '#d35400', 3: '#b87800', 4: '#2e7d9a', 5: '#1b7a43' };
@@ -1389,7 +1389,7 @@ async function vStats() {
     (fabs.length ? '<div class="stack" style="gap:8px">' + fabs.map(([f, n, t]) => '<div><div class="row" style="justify-content:space-between;gap:8px"><span class="small">' + esc(f) + '</span><b class="small">' + t + '</b></div><div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)">' + segF.map(s => n[s[0]] ? '<i style="width:' + (100 * n[s[0]] / mxF) + '%;background:' + s[1] + '" title="' + s[2] + ': ' + n[s[0]] + '"></i>' : '').join('') + '</div></div>').join('') + '</div>' : '<p class="mute small" style="margin:0">Nenhum silo concluído ainda.</p>') + '</section>';
   const pc = prioCtx(), top10 = cadTodos.filter(c => stCad(c) === 'pen' && !ehVist(c)).map(c => ({ c, p: prio(c, pc) })).sort((a, b) => b.p.n - a.p.n || (parseInt(a.c.cod) || 0) - (parseInt(b.c.cod) || 0)).slice(0, 10);
   const nAlta = cadTodos.filter(c => stCad(c) === 'pen' && !ehVist(c) && prio(c, pc).k === '1').length;
-  const crit10 = '<section class="card stack"><div class="row" style="justify-content:space-between;align-items:flex-end;gap:10px"><div><h2 style="margin:0">10 silos mais críticos ainda pendentes</h2><p class="small mute" style="margin:2px 0 0">A prioridade vai de 0 a 100 pontos: formato até 50 (elevado 50; plano e melita 20), idade até 30 (o mais antigo da base 30, o mais novo 0) e não vistoriado 20 (vistoriado 0). Faixas: P1 82 ou mais, P2 76 a 81, P3 70 a 75, P4 60 a 69, P5 abaixo de 60. Vai de P1 (mais crítico) a P5 (menos crítico).</p></div><div class="kpi" style="min-width:150px"><span>Pendentes de prioridade 1</span><b style="color:var(--c1)">' + nAlta + '</b></div></div>' +
+  const crit10 = '<section class="card stack"><div class="row" style="justify-content:space-between;align-items:flex-end;gap:10px"><div><h2 style="margin:0">10 silos mais críticos ainda pendentes</h2><p class="small mute" style="margin:2px 0 0">A prioridade vai de 0 a 100 pontos: formato até 45 (elevado 45; plano e melita 15), idade até 40 (o mais antigo da base 40, o mais novo 0) e não vistoriado 15 (vistoriado 0). Faixas: P1 76 ou mais, P2 68 a 75, P3 62 a 67, P4 55 a 61, P5 abaixo de 55. Vai de P1 (mais crítico) a P5 (menos crítico).</p></div><div class="kpi" style="min-width:150px"><span>Pendentes de prioridade 1</span><b style="color:var(--c1)">' + nAlta + '</b></div></div>' +
     (top10.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>#</th><th>Unidade</th><th>Regional</th><th>TAG</th><th>Modelo</th><th>Ano fab.</th><th>Idade</th><th>Prioridade</th></tr></thead><tbody>' + top10.map(({ c, p }, k) => '<tr><td><b>' + (k + 1) + 'º</b></td><td>' + esc(unDoCod(c.cod)) + '</td><td>' + esc(regDe(c.cod) || '—') + '</td><td><b>' + esc(c.tag) + '</b></td><td>' + esc(c.modelo || window.formaDe(c)) + '</td><td>' + esc(c.ano || '—') + '</td><td>' + (p.idade != null ? p.idade + ' anos' : '—') + '</td><td>' + prioPill(p) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="mute small" style="margin:0">Nenhum silo pendente.</p>') + '</section>';
   const graficos = crit10 + '<div class="g2" style="align-items:start">' + rosca + grLinha + '</div><div class="g2" style="align-items:start">' + tempo + fabG + '</div>' + barrasIt;
   app.innerHTML = '<div class="stack"><h1 style="margin:0">Estatísticas</h1><p class="small mute" style="margin:0">Levantamentos salvos neste aparelho.</p>' +
