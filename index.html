@@ -1081,7 +1081,6 @@ async function renderHome() {
     sel('hReg', hReg, [['', 'Regional: todas']].concat(REGS().filter(r => !unidsME() || unids().some(u => u.reg === r && podeUni(u.cod))).map(r => [r, r]))) +
     sel('hUni', hUni, [['', 'Unidade: todas']].concat(unids().filter(u => !hReg || u.reg === hReg).filter(u => podeUni(u.cod) && silosCad().some(c => c.cod === u.cod)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0)).map(u => [u.cod, esc(unNome(u))]))) +
     sel('hPri', hPri, [['', 'Prioridade: todas'], ['1', 'Prioridade 1 (mais crítica)'], ['2', 'Prioridade 2'], ['3', 'Prioridade 3'], ['4', 'Prioridade 4'], ['5', 'Prioridade 5 (menos crítica)']]) +
-    sel('hVis', hVis, [['', 'Vistoriado: todos'], ['sim', 'Vistoriado: sim'], ['nao', 'Vistoriado: não']]) +
     sel('hSt', hSt, [['', 'Status: todos'], ['pen', 'Pendente'], ['vis', 'Vistoriado'], ['and', 'Em andamento'], ['con', 'Concluído']]) +
     sel('hPar', hPar, [['', 'Análise: todas'], ['pend', 'Análise pendente'], ['lib', 'Liberado'], ['parc', 'Liberado com restrição'], ['nao', 'Não liberado']]) +
     '<div class="seg" style="margin:0"><button data-act="hView" data-v="lista" aria-pressed="' + (hView === 'lista') + '">' + ic.list + 'Lista</button><button data-act="hView" data-v="quadro" aria-pressed="' + (hView === 'quadro') + '">' + ic.board + 'Quadro</button></div></div>' +
