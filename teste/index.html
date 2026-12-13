@@ -1475,7 +1475,7 @@ async function vStats() {
   const crit10 = '<section class="card stack"><div class="row" style="justify-content:space-between;align-items:flex-end;gap:10px"><div><h2 style="margin:0">10 silos mais críticos ainda pendentes</h2><p class="small mute" style="margin:2px 0 0">A prioridade vai de 0 a 100 pontos: formato até 45 (elevado 45; plano e melita 15), idade até 40 (o mais antigo da base 40, o mais novo 0) e não vistoriado 15 (vistoriado 0). Faixas: P1 76 ou mais, P2 68 a 75, P3 62 a 67, P4 55 a 61, P5 abaixo de 55. Vai de P1 (mais crítico) a P5 (menos crítico).</p></div><div class="kpi" style="min-width:150px"><span>Pendentes de prioridade 1</span><b style="color:var(--c1)">' + nAlta + '</b></div></div>' +
     (top10.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>#</th><th>Unidade</th><th>Regional</th><th>TAG</th><th>Modelo</th><th>Ano fab.</th><th>Idade</th><th>Prioridade</th></tr></thead><tbody>' + top10.map(({ c, p }, k) => '<tr><td><b>' + (k + 1) + 'º</b></td><td>' + esc(unDoCod(c.cod)) + '</td><td>' + esc(regDe(c.cod) || '—') + '</td><td><b>' + esc(c.tag) + '</b></td><td>' + esc(c.modelo || window.formaDe(c)) + '</td><td>' + esc(c.ano || '—') + '</td><td>' + (p.idade != null ? p.idade + ' anos' : '—') + '</td><td>' + prioPill(p) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="mute small" style="margin:0">Nenhum silo pendente.</p>') + '</section>';
   const graficos = crit10 + '<div class="g2" style="align-items:start">' + rosca + grLinha + '</div><div class="g2" style="align-items:start">' + tempo + fabG + '</div>';
-  app.innerHTML = '<div class="stack"><h1 style="margin:0">Estatísticas</h1><p class="small mute" style="margin:0">Levantamentos salvos neste aparelho.</p>' +
+  app.innerHTML = '<div class="stack"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><h1 style="margin:0">Estatísticas</h1><p class="small mute" style="margin:0">Levantamentos salvos neste aparelho.</p></div>' + (isAdm() ? '<button class="btn pri" data-act="rel-stats">' + ic.pdf + 'Gerar relatório (PDF)</button>' : '') + '</div>' +
     '<section class="card stack"><h2>Silos inspecionados por tipo de unidade</h2><p class="small mute" style="margin:0">Quantos silos já foram concluídos, do total cadastrado, nas unidades armazenadoras e de transbordo.</p>' + (() => { const fin = { has: id => { const c = silosCad().find(x => x.id === id); return !!c && stCad(c) === 'con'; } }; const cad = silosCad(); return '<div class="cov">' + ['Armazenadora', 'Transbordo', 'Todas'].map(t => { const l = cad.filter(c => t === 'Todas' || c.tipoUnid === t), tot = l.length, f = l.filter(c => fin.has(c.id)).length; return '<div class="kpi"><span>' + (t === 'Todas' ? 'Total' : 'Unidades ' + t.toLowerCase() + 's') + '</span><b>' + f + '<small class="mute" style="font-size:16px"> / ' + tot + '</small></b><span class="prog"><i style="width:' + (tot ? Math.round(100 * f / tot) : 0) + '%"></i></span></div>'; }).join('') + '</div>'; })() + '</section>' +
     graficos + heat + prog + '</div>';
 }
@@ -1657,6 +1657,137 @@ async function savePdf() {
   try { await DL.save({ filename: lastPdf.name, data: lastPdf.blob }); } catch (e) { toast({ declined: 'Download cancelado.', host_unavailable: 'Este app não salva arquivos. Abra no navegador.' }[e && e.code] || 'Não foi possível salvar o arquivo.'); }
 }
 
+/* ---------- relatório das estatísticas em PDF ---------- */
+async function relStatsPdf() {
+  const el = document.createElement('div'); el.className = 'sheet'; el.id = 'pdfSh';
+  el.innerHTML = '<div class="in" style="max-width:460px"><div class="hd"><b class="grow">Relatório das estatísticas</b><button class="ib" data-x="1" aria-label="Fechar">' + ic.x + '</button></div><div class="bd stack"><p class="mute" id="pdfShMsg" style="margin:0">Montando o PDF…</p><div class="row" id="pdfShBt"></div></div></div>';
+  el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); });
+  document.body.appendChild(el);
+  try {
+    if (!window.jspdf) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'jspdf.umd.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    const blob = await gerarRelStats();
+    const name = ('Relatorio silos ' + (stReg || 'todas as regionais') + ' ' + fmtDate(todayISO()).replace(/\//g, '-')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
+    lastPdf = { blob, name };
+    $('#pdfShMsg').textContent = 'PDF pronto: ' + name;
+    $('#pdfShBt').innerHTML = '<a class="btn pri" id="pdfOpen" target="_blank" rel="noopener">' + ic.pdf + 'Abrir PDF</a>' + (DL ? '<button class="btn" data-act="pdf-save">' + ic.dl + 'Baixar</button>' : '<a class="btn" id="pdfDl">' + ic.dl + 'Baixar</a>');
+    const url = URL.createObjectURL(blob); $('#pdfOpen').href = url; const d = $('#pdfDl'); if (d) { d.href = url; d.download = name; }
+  } catch (e) { console.error(e); const t = $('#pdfShMsg'); if (t) t.textContent = 'Não foi possível gerar o PDF.'; }
+}
+async function gerarRelStats() {
+  const all = (await store.all('insp')).filter(i => !i.deleted && i.kind === 'insp2');
+  const regDe = cod => { const u = unids().find(x => x.cod === String(cod)); return u ? u.reg || '' : ''; };
+  const cad = silosCad().filter(c => !stReg || regDe(c.cod) === stReg);
+  const stCad = c => { const l = all.filter(i => (i.silos || []).some(sl => ehDoCad(i, sl, c))); return l.some(i => i.status === 'finalizada') ? 'con' : l.length ? 'and' : 'pen'; };
+  const st = new Map(cad.map(c => [c.id, stCad(c)]));
+  const concl = cad.map(c => { const i = all.find(x => x.status === 'finalizada' && (x.silos || []).some(sl => ehDoCad(x, sl, c))); return i ? { c, i, sl: i.silos.find(sl => ehDoCad(i, sl, c)) } : null; }).filter(Boolean);
+  const pc = prioCtx(), pr = new Map(cad.map(c => [c.id, prio(c, pc)]));
+  const FM = ['Plano', 'Elevado', 'Melita'];
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+  const L = 15, RX = 195, W = RX - L, TOP = 30, BOT = 278;
+  const BR = [22, 108, 71], GR = [95, 105, 100], INK = [25, 30, 28], LN = [214, 220, 216];
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const clean = s => String(s ?? '').replace(/[–—−]/g, '-').replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...').replace(/[^\x09\x0a\x0d\x20-\x7e\xa0-\xff]/g, '');
+  const font = (sz, s, col) => { doc.setFont('helvetica', s || 'normal'); doc.setFontSize(sz); doc.setTextColor(...(col || INK)); };
+  let y = TOP;
+  const ensure = h => { if (y + h > BOT) { doc.addPage(); y = TOP; return true; } return false; };
+  const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '-';
+  const titulo = (t, sub) => { ensure(22); y += 3; font(14, 'bold', BR); doc.text(clean(t), L, y + 5); y += 8; if (sub) { font(9, 'normal', GR); const ls = doc.splitTextToSize(clean(sub), W); doc.text(ls, L, y + 3.5); y += ls.length * 4.2 + 1; } y += 2; };
+  const hsl = p => { const h = p * 120 / 360, s = .62, l = .40; const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; };
+  /* tabela: cols [{t, w, al}], rows: arrays de células (texto ou {t, fill, col, b}) */
+  function tabela(cols, rows, o) {
+    o = o || {}; const rh = o.rh || 6.2, ws = cols.map(c => c.w * W);
+    const cab = () => { doc.setFillColor(...BR); doc.rect(L, y, W, rh, 'F'); font(8, 'bold', [255, 255, 255]); let x = L; cols.forEach((c, k) => { doc.text(clean(c.t), c.al === 'c' ? x + ws[k] / 2 : x + 1.8, y + rh * .68, { align: c.al === 'c' ? 'center' : 'left' }); x += ws[k]; }); y += rh; };
+    ensure(rh * 3); cab();
+    rows.forEach((r, ri) => {
+      const tot = o.total && ri === rows.length - 1;
+      if (ensure(rh)) cab();
+      if (ri % 2 && !tot) { doc.setFillColor(244, 247, 245); doc.rect(L, y, W, rh, 'F'); }
+      let x = L;
+      r.forEach((v, k) => {
+        const cel = v && typeof v === 'object' ? v : { t: v }, c = cols[k];
+        if (cel.fill) { doc.setFillColor(...cel.fill); doc.roundedRect(x + .6, y + .5, ws[k] - 1.2, rh - 1, 1, 1, 'F'); }
+        font(8.2, cel.b || tot ? 'bold' : 'normal', cel.col || INK);
+        let t = clean(cel.t); while (t.length > 2 && doc.getTextWidth(t) > ws[k] - 3) t = t.slice(0, -2);
+        if (t !== clean(cel.t)) t = t.slice(0, -1) + '…'.replace('…', '.');
+        doc.text(t, c.al === 'c' ? x + ws[k] / 2 : x + 1.8, y + rh * .68, { align: c.al === 'c' ? 'center' : 'left' });
+        x += ws[k];
+      });
+      doc.setDrawColor(...LN); doc.setLineWidth(.2); doc.line(L, y + rh, RX, y + rh); y += rh;
+    });
+    y += 4;
+  }
+  const kpis = list => { const n = list.length, g = 3, w = (W - g * (n - 1)) / n, h = 20; ensure(h + 4); list.forEach(([v, t, col], k) => { const x = L + k * (w + g); doc.setDrawColor(...LN); doc.setLineWidth(.3); doc.setFillColor(248, 250, 249); doc.roundedRect(x, y, w, h, 2, 2, 'FD'); font(17, 'bold', col || INK); doc.text(clean(v), x + w / 2, y + 10, { align: 'center' }); font(7.5, 'normal', GR); doc.text(doc.splitTextToSize(clean(t), w - 4), x + w / 2, y + 15, { align: 'center' }); }); y += h + 5; };
+  const barra = (partes, tot, h) => { h = h || 7; ensure(h + 2); let x = L; doc.setFillColor(...LN); doc.roundedRect(L, y, W, h, 1.5, 1.5, 'F'); partes.forEach(([v, c]) => { if (!v || !tot) return; const w = W * v / tot; doc.setFillColor(...c); doc.rect(x, y, w, h, 'F'); x += w; }); y += h + 3; };
+  const legenda = itens => { ensure(6); let x = L; itens.forEach(([t, c]) => { doc.setFillColor(...c); doc.rect(x, y, 3, 3, 'F'); font(8, 'normal', INK); doc.text(clean(t), x + 4.5, y + 2.6); x += doc.getTextWidth(clean(t)) + 11; }); y += 7; };
+
+  /* 1. capa e resumo */
+  const nT = cad.length, nCon = cad.filter(c => st.get(c.id) === 'con').length, nAnd = cad.filter(c => st.get(c.id) === 'and').length, nPen = nT - nCon - nAnd, nVis = cad.filter(ehVist).length;
+  const nLib = concl.filter(x => x.sl.parecer === 'lib').length, nParc = concl.filter(x => x.sl.parecer === 'parc').length, nNao = concl.filter(x => x.sl.parecer === 'nao').length, nSem = concl.length - nLib - nParc - nNao;
+  font(20, 'bold', BR); doc.text('Relatório de inspeção de silos', L, y + 8); y += 13;
+  font(10.5, 'normal', GR); doc.text(clean((stReg || 'Todas as regionais') + ' · situação em ' + fmtDate(todayISO())), L, y + 3); y += 10;
+  kpis([[String(nT), 'silos cadastrados'], [String(nCon), 'concluídos (' + pct(nCon, nT) + ' da meta)', BR], [String(nAnd), 'em andamento', hex('#b87800')], [String(nPen), 'pendentes', hex('#b71c1c')]]);
+  kpis([[String(nVis), 'vistoriados'], [String(nLib), 'liberados', hex('#1b7a43')], [String(nParc), 'liberados com restrição', hex('#b87800')], [String(nNao), 'não liberados', hex('#b71c1c')]]);
+  font(9, 'bold', INK); doc.text('Andamento geral: ' + nCon + ' de ' + nT + ' silos concluídos', L, y + 3); y += 5;
+  barra([[nCon, hex('#1b7a43')], [nAnd, hex('#c98a00')]], nT, 8);
+  legenda([['Concluídos', hex('#1b7a43')], ['Em andamento', hex('#c98a00')], ['Pendentes', LN]]);
+
+  /* 2. andamento */
+  const hcel = l => { if (!l.length) return { t: '-', col: GR }; const f = l.filter(c => st.get(c.id) === 'con').length, p = f / l.length; return { t: f + '/' + l.length + '  ' + Math.round(p * 100) + '%', fill: hsl(p), col: [255, 255, 255], b: true }; };
+  const linhaFM = (nome, l) => [nome].concat(FM.map(k => hcel(l.filter(c => window.formaDe(c) === k)))).concat([hcel(l)]);
+  const colsFM = n => [{ t: n, w: .32 }, { t: 'Fundo plano', w: .17, al: 'c' }, { t: 'Elevado', w: .17, al: 'c' }, { t: 'Melita', w: .17, al: 'c' }, { t: 'Total', w: .17, al: 'c' }];
+  if (!stReg) { titulo('Andamento por regional', 'Silos concluídos / silos cadastrados, por formato. A cor vai do vermelho (nada concluído) ao verde (tudo concluído).'); tabela(colsFM('Regional'), REGS().map(r => linhaFM(r, cad.filter(c => regDe(c.cod) === r))).filter(r => r.slice(1).some(c => c.t !== '-')).concat([linhaFM('Total', cad)]), { total: true, rh: 7 }); }
+  const cods = [...new Set(cad.map(c => c.cod))].sort((a, b) => (parseInt(a) || 0) - (parseInt(b) || 0));
+  titulo('Andamento por unidade', 'Silos concluídos / silos cadastrados em cada unidade' + (stReg ? ' da ' + stReg : '') + '.');
+  tabela(colsFM('Unidade'), cods.map(cod => linhaFM(unDoCod(cod), cad.filter(c => c.cod === cod))).concat(cods.length ? [linhaFM('Total', cad)] : []), { total: !!cods.length });
+
+  /* 3. prioridades */
+  titulo('Prioridades', 'A prioridade vai de 0 a 100 pontos: formato até 45 (elevado 45; plano e melita 15), idade até 40 e não vistoriado 15. P1 é o mais crítico e P5 o menos crítico.');
+  tabela([{ t: 'Prioridade', w: .2 }, { t: 'Cadastrados', w: .16, al: 'c' }, { t: 'Concluídos', w: .16, al: 'c' }, { t: 'Em andamento', w: .16, al: 'c' }, { t: 'Pendentes', w: .16, al: 'c' }, { t: '% concluído', w: .16, al: 'c' }],
+    ['1', '2', '3', '4', '5'].map(k => { const l = cad.filter(c => (pr.get(c.id) || {}).k === k), f = l.filter(c => st.get(c.id) === 'con').length, a = l.filter(c => st.get(c.id) === 'and').length; return [{ t: 'P' + k, b: true, col: hex(PRI_COR[k]) }, l.length, f, a, l.length - f - a, pct(f, l.length)]; })
+      .concat([[{ t: 'Total' }, nT, nCon, nAnd, nPen, pct(nCon, nT)]]), { total: true });
+  const p12 = cad.filter(c => st.get(c.id) !== 'con' && ['1', '2'].includes((pr.get(c.id) || {}).k)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0) || pr.get(b.id).n - pr.get(a.id).n);
+  titulo('Silos P1 e P2 ainda não concluídos', p12.length + ' silo(s), por unidade, para acompanhamento e cobrança.');
+  if (p12.length) tabela([{ t: 'Unidade', w: .27 }, { t: 'Regional', w: .13 }, { t: 'TAG', w: .13 }, { t: 'Modelo', w: .17 }, { t: 'Ano', w: .08, al: 'c' }, { t: 'Situação', w: .13, al: 'c' }, { t: 'Prior.', w: .09, al: 'c' }],
+    p12.map(c => { const p = pr.get(c.id); return [unDoCod(c.cod), regDe(c.cod) || '-', { t: c.tag, b: true }, c.modelo || window.formaDe(c), c.ano || '-', st.get(c.id) === 'and' ? 'Em andamento' : 'Pendente', { t: p.t + ' (' + p.n + ')', b: true, col: hex(p.cor) }]; }));
+  else { font(9, 'normal', GR); doc.text('Nenhum silo P1 ou P2 pendente.', L, y + 3); y += 8; }
+
+  /* 4. resultado da análise */
+  titulo('Resultado da análise', 'Silos concluídos pela unidade, pelo resultado da análise da manutenção.');
+  kpis([[String(concl.length), 'concluídos'], [String(nLib) + '  (' + pct(nLib, concl.length) + ')', 'liberados', hex('#1b7a43')], [String(nParc) + '  (' + pct(nParc, concl.length) + ')', 'com restrição', hex('#b87800')], [String(nNao) + '  (' + pct(nNao, concl.length) + ')', 'não liberados', hex('#b71c1c')], [String(nSem), 'análise pendente', GR]]);
+  const SEGC = [['Não liberado', hex('#b71c1c')], ['Com restrição', hex('#c98a00')], ['Liberado', hex('#1b7a43')], ['Análise pendente', hex('#8a958f')]];
+  barra([[nNao, SEGC[0][1]], [nParc, SEGC[1][1]], [nLib, SEGC[2][1]], [nSem, SEGC[3][1]]], concl.length, 8); legenda(SEGC);
+  const fabDe = sl => sl.fab === 'Outro' ? (String(sl.fabOutro || '').trim() || 'Outro') : (sl.fab || 'Não informado');
+  const porFab = {}; concl.forEach(x => { const f = fabDe(x.sl); porFab[f] = porFab[f] || { lib: 0, parc: 0, nao: 0, pen: 0 }; porFab[f][x.sl.parecer || 'pen']++; });
+  const fabs = Object.entries(porFab).map(([f, n]) => [f, n, n.lib + n.parc + n.nao + n.pen]).sort((a, b) => (b[1].nao + b[1].parc) - (a[1].nao + a[1].parc) || b[2] - a[2]);
+  titulo('Resultado por fabricante', 'Os fabricantes com mais restrições aparecem primeiro.');
+  if (fabs.length) tabela([{ t: 'Fabricante', w: .28 }, { t: 'Concluídos', w: .12, al: 'c' }, { t: 'Não liberado', w: .15, al: 'c' }, { t: 'Com restrição', w: .15, al: 'c' }, { t: 'Liberado', w: .15, al: 'c' }, { t: 'Pendente', w: .15, al: 'c' }],
+    fabs.map(([f, n, t]) => [{ t: f, b: true }, t, { t: n.nao, col: n.nao ? hex('#b71c1c') : INK, b: !!n.nao }, { t: n.parc, col: n.parc ? hex('#b87800') : INK, b: !!n.parc }, n.lib, n.pen]));
+  else { font(9, 'normal', GR); doc.text('Nenhum silo concluído ainda.', L, y + 3); y += 8; }
+  const dias = (a, b) => Math.max(0, Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5));
+  const anal = concl.filter(x => x.sl.parecer && x.sl.parecerEm && x.i.finalizadoEm).map(x => dias(x.i.finalizadoEm, x.sl.parecerEm));
+  const esper = concl.filter(x => !x.sl.parecer && x.i.finalizadoEm).map(x => dias(x.i.finalizadoEm, todayISO()));
+  const med = l => l.length ? (Math.round(10 * l.reduce((a, b) => a + b, 0) / l.length) / 10).toString().replace('.', ',') : '-';
+  titulo('Tempo de análise', 'Dias entre a unidade concluir o levantamento e a manutenção registrar a análise.');
+  kpis([[med(anal), 'dias em média (' + anal.length + ' analisado(s))'], [anal.length ? String(Math.max(...anal)) : '-', 'maior tempo, em dias'], [String(esper.length), 'aguardando análise', esper.length ? hex('#d35400') : INK], [med(esper), 'dias de espera média atual']]);
+  const restr = concl.filter(x => ['nao', 'parc'].includes(x.sl.parecer)).sort((a, b) => (a.sl.parecer === 'nao' ? 0 : 1) - (b.sl.parecer === 'nao' ? 0 : 1) || (parseInt(a.c.cod) || 0) - (parseInt(b.c.cod) || 0));
+  if (restr.length) { titulo('Silos não liberados ou com restrição', restr.length + ' silo(s).'); tabela([{ t: 'Unidade', w: .3 }, { t: 'Regional', w: .14 }, { t: 'TAG', w: .14 }, { t: 'Modelo', w: .18 }, { t: 'Resultado', w: .24 }], restr.map(x => [unDoCod(x.c.cod), regDe(x.c.cod) || '-', { t: x.c.tag, b: true }, x.c.modelo || window.formaDe(x.c), x.sl.parecer === 'nao' ? { t: 'Não liberado', b: true, col: hex('#b71c1c') } : { t: 'Com restrição', b: true, col: hex('#b87800') }])); }
+
+  /* cabeçalho e rodapé */
+  let logo = null; const LG = window.LOGO_PADRAO || '';
+  if (LG) { try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = LG; }); logo = { d: LG, w: im.naturalWidth, h: im.naturalHeight }; } catch (e) {} }
+  const tot = doc.getNumberOfPages();
+  for (let pg = 1; pg <= tot; pg++) {
+    doc.setPage(pg); doc.setFillColor(...BR); doc.rect(0, 0, 210, 4, 'F');
+    if (logo) { const k = Math.min(40 / logo.w, 13 / logo.h); doc.addImage(logo.d, 'PNG', L, 8, logo.w * k, logo.h * k, 'logo', 'FAST'); } else { font(10, 'bold', BR); doc.text(clean(S.empresa || ''), L, 15); }
+    font(10, 'italic', GR); doc.text('Relatório das estatísticas', RX, 13, { align: 'right' }); font(8, 'normal', GR); doc.text(clean((stReg || 'Todas as regionais') + ' - ' + fmtDate(todayISO())), RX, 17.5, { align: 'right' });
+    doc.setDrawColor(...BR); doc.setLineWidth(.5); doc.line(L, 23, RX, 23);
+    doc.setDrawColor(...LN); doc.setLineWidth(.3); doc.line(L, 284, RX, 284);
+    font(8, 'normal', GR); doc.text(clean('Gerado em ' + fmtDate(todayISO()) + (ME ? ' por ' + (ME.nome || ME.email) : '')), L, 289); doc.text('Página ' + pg + ' de ' + tot, RX, 289, { align: 'right' });
+  }
+  return doc.output('blob');
+}
+
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, s = curSilo();
@@ -1771,6 +1902,7 @@ document.addEventListener('click', async e => {
     case 'pdf': genPdf(el, cur.silos); break;
     case 'pdf-silo': genPdf(el, [s]); break;
         case 'pdf-save': savePdf(); break;
+        case 'rel-stats': if (isAdm()) relStatsPdf(); break;
     case 'cfg-close': $('#cfg') && $('#cfg').remove(); render(); break;
   }
 });
