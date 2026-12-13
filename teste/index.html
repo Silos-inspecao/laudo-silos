@@ -207,6 +207,14 @@ table.eap input,table.eap select{min-height:40px;padding:6px 8px;font-size:15px}
 .lgD{display:none}:root[data-theme=dark] .lgD{display:inline}:root[data-theme=dark] .lgL{display:none}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lgD{display:inline}:root:not([data-theme=light]) .lgL{display:none}}
 .thsort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;white-space:nowrap}.thsort:hover{color:var(--brand)}.thsort:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}.thsort .sa{font-size:10px;opacity:.55}.thsort[aria-sort=descending] .sa,.thsort[aria-sort=ascending] .sa{opacity:1;color:var(--brand)}
 .thome th{padding:10px 8px}.thome td{padding:10px 8px}.thome{font-size:13.5px}@media(max-width:1000px){.thome th:nth-child(2),.thome td:nth-child(2),.thome th:nth-child(5),.thome td:nth-child(5){display:none}}
+.msel{border:1px solid var(--line,#ccd);border-radius:10px;background:var(--card,#fff)}
+.msel>summary{cursor:pointer;padding:11px 12px;list-style:none;font-weight:600}
+.msel>summary::after{content:'▾';float:right;opacity:.6}
+.msel[open]>summary{border-bottom:1px solid var(--line,#ccd)}
+.msel-in{padding:8px 10px;max-height:340px;overflow:auto}
+.msel-in input[type=search]{width:100%}
+.mchk{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line,#eee);cursor:pointer}
+.mchk input{width:20px;height:20px;flex:none}
 </style>
 </head>
 <body>
@@ -824,7 +832,9 @@ async function entrar() {
 async function sair() { await store.put('kv', '', 'sessao'); await store.put('kv', '', 'last'); location.reload(); }
 const stInsp = i => i.status !== 'finalizada' ? { k: 'and', t: 'Em andamento', c: 'pam' } : { k: 'con', t: 'Concluído', c: 'pok' };
 const anInfo = (i, sl) => { if (!i || i.status !== 'finalizada') return { k: '', t: '—', c: 'p4' }; const o = (window.PARECER || []).find(x => x.k === (sl && sl.parecer)); if (o) return { k: o.k, t: o.t, c: o.k === 'lib' ? 'pok' : o.k === 'parc' ? 'pam' : 'p1' }; return sl && sl.parecerTxt ? { k: 'em', t: 'Análise em andamento', c: 'pam' } : { k: 'pend', t: 'Análise pendente', c: 'p2' }; };
-const podeVer = i => isAdm() || !i.autor || i.autor === (ME && ME.email);
+const unidsME = () => (!isAdm() && ME && Array.isArray(ME.unids) && ME.unids.length) ? ME.unids.map(String) : null;
+const podeUni = cod => { const l = unidsME(); return !l || l.includes(String(cod)); };
+const podeVer = i => isAdm() || (unidsME() ? podeUni(codDe(i.unidade)) : (!i.autor || i.autor === (ME && ME.email)));
 const soLeitura = () => !!(cur && cur.status === 'finalizada' && !isAdm());
 /* ---------- cadastro de unidades ---------- */
 const REG0 = ['Regional I', 'Regional II', 'Regional III', 'Regional IV', 'Regional V', 'Regional VI'];
@@ -1017,7 +1027,7 @@ async function renderHome() {
   todas.sort((a, b) => String(b.num).localeCompare(String(a.num)));
   const usado = c => tudo.some(i => (i.silos || []).some(sl => ehDoCad(i, sl, c)));
   const PEN = { k: 'pen', t: 'Pendente', c: 'p4' };
-  const pend = silosCad().filter(c => !usado(c)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0) || (a.ord || 0) - (b.ord || 0)).map(c => ({ i: null, c, uni: unDoCod(c.cod), sl: { tag: c.tag, modelo: c.modelo, forma: c.forma }, st: PEN, an: anInfo(null) }));
+  const pend = silosCad().filter(c => !usado(c) && podeUni(c.cod)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0) || (a.ord || 0) - (b.ord || 0)).map(c => ({ i: null, c, uni: unDoCod(c.cod), sl: { tag: c.tag, modelo: c.modelo, forma: c.forma }, st: PEN, an: anInfo(null) }));
   const pctx = prioCtx();
   pend.forEach(r => { r.pr = prio(r.c, pctx); }); pend.sort((a, b) => b.pr.n - a.pr.n || (parseInt(a.c.cod) || 0) - (parseInt(b.c.cod) || 0)); pend.forEach((r, k) => { r.seq = k + 1; });
   const ins = todas.flatMap(i => (i.silos && i.silos.length ? i.silos : [null]).map(sl => { const c = sl && silosCad().find(x => ehDoCad(i, sl, x)); return { i, sl, c, pr: prio(c || sl, pctx), uni: i.unidade, st: stInsp(i), an: anInfo(i, sl) }; }));
@@ -1042,8 +1052,8 @@ async function renderHome() {
   app.innerHTML = '<div class="stack"><div class="row" style="align-items:flex-end"><div class="grow"><h1 style="margin:0">Inspeções de Silo</h1><p class="small mute" style="margin:2px 0 0">Os pendentes estão em ordem de prioridade (formato e idade do silo). Toque em um para começar. Perfil: ' + (isAdm() ? 'Administrador' : 'Usuário') + '</p></div></div>' +
     '<div class="kpis"' + (isAdm() ? ' style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"' : '') + '>' + kpi('Pendentes', nPen) + kpi('Em andamento', nAnd, nAnd ? 'var(--amber)' : '') + kpi('Concluídos', nCon, nCon ? 'var(--ok)' : '') + kpi('Análise pendente', nAg, nAg ? 'var(--c2)' : '') + (isAdm() ? kpi('Não liberados', nNao, nNao ? 'var(--c1)' : '') : '') + '</div>' +
     '<div class="filt"><label class="srch">' + ic.search + '<input type="search" id="hq" value="' + esc(hq) + '" placeholder="Nº, código, unidade ou TAG"></label>' +
-    sel('hReg', hReg, [['', 'Regional: todas']].concat(REGS().map(r => [r, r]))) +
-    sel('hUni', hUni, [['', 'Unidade: todas']].concat(unids().filter(u => !hReg || u.reg === hReg).filter(u => silosCad().some(c => c.cod === u.cod)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0)).map(u => [u.cod, esc(unNome(u))]))) +
+    sel('hReg', hReg, [['', 'Regional: todas']].concat(REGS().filter(r => !unidsME() || unids().some(u => u.reg === r && podeUni(u.cod))).map(r => [r, r]))) +
+    sel('hUni', hUni, [['', 'Unidade: todas']].concat(unids().filter(u => !hReg || u.reg === hReg).filter(u => podeUni(u.cod) && silosCad().some(c => c.cod === u.cod)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0)).map(u => [u.cod, esc(unNome(u))]))) +
     sel('hPri', hPri, [['', 'Prioridade: todas'], ['1', 'Prioridade 1 (mais crítica)'], ['2', 'Prioridade 2'], ['3', 'Prioridade 3'], ['4', 'Prioridade 4'], ['5', 'Prioridade 5 (menos crítica)']]) +
     sel('hSt', hSt, [['', 'Status: todos'], ['pen', 'Pendente'], ['and', 'Em andamento'], ['con', 'Concluído']]) +
     sel('hPar', hPar, [['', 'Análise: todas'], ['pend', 'Análise pendente'], ['lib', 'Liberado'], ['parc', 'Liberado com restrição'], ['nao', 'Não liberado']]) +
@@ -1203,12 +1213,20 @@ function unListRender() {
   const box = $('#unList'); if (!box) return;
   box.innerHTML = '<p class="small mute" style="margin:0 0 8px">' + l.length + ' de ' + all.length + ' unidades</p>' + (l.length ? '<div class="card" style="padding:0">' + l.map(u => '<div class="unrow"><div class="grow"><b>' + esc(u.cod || '-') + '</b> ' + esc(u.nome) + '<div class="small mute">' + esc(u.reg || 'Sem regional') + '</div></div><button class="ib" data-act="un-edit" data-id="' + esc(u.id) + '" aria-label="Editar ' + esc(u.nome) + '">' + ic.edit + '</button><button class="ib warnc" data-act="un-del" data-id="' + esc(u.id) + '" aria-label="Excluir ' + esc(u.nome) + '">' + ic.trash + '</button></div>').join('') + '</div>' : '<div class="card empty">Nenhuma unidade encontrada.</div>');
 }
+function usUnidsResumo(sel) { const n = sel.length; return !n ? 'Todas as unidades (nenhuma escolhida)' : n <= 3 ? sel.map(c => { const u = unids().find(x => x.cod === c); return u ? unNome(u) : c; }).join(', ') : n + ' unidades escolhidas'; }
+function usUnidsCampo(f) {
+  const sel = (f.unids || []).map(String), uns = unids().filter(u => silosCad().some(c => c.cod === u.cod)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0));
+  return '<div class="f" id="usUnBox"' + (f.papel === 'admin' ? ' style="display:none"' : '') + '><span>Unidades que pode ver</span><details class="msel"><summary id="usUnSum">' + esc(usUnidsResumo(sel)) + '</summary><div class="msel-in"><input type="search" id="usUnQ" placeholder="Buscar unidade ou regional"><div class="row small" style="gap:6px;margin:6px 0"><button type="button" class="btn sm" data-act="us-un-all">Marcar as visíveis</button><button type="button" class="btn sm" data-act="us-un-none">Limpar</button></div><div id="usUnList">' +
+    uns.map(u => '<label class="mchk" data-txt="' + esc((unNome(u) + ' ' + (u.reg || '')).toLowerCase()) + '"><input type="checkbox" class="uschk" value="' + esc(u.cod) + '"' + (sel.includes(u.cod) ? ' checked' : '') + '><span>' + esc(unNome(u)) + ' <small class="mute">' + esc(u.reg || '') + '</small></span></label>').join('') +
+    '</div></div></details><small class="mute">O usuário só vê os silos e as inspeções das unidades marcadas. Sem nenhuma marcada, vê todas as unidades e só as inspeções que ele mesmo fez.</small></div>';
+}
+const usUnSel = () => [...document.querySelectorAll('.uschk:checked')].map(x => x.value);
 function vUsers() {
   const f = usEdit, l = users().slice().sort((a, b) => (a.papel === b.papel ? 0 : a.papel === 'admin' ? -1 : 1) || a.email.localeCompare(b.email));
   app.innerHTML = '<div class="stack"><div class="row"><h1 class="grow" style="margin:0">Usuários</h1><button class="btn pri" data-act="us-add">' + ic.plus + 'Incluir</button></div>' +
-    '<p class="small mute" style="margin:0">O usuário entra com o e-mail e a senha padrão <b>123456</b>, e cria a senha dele no primeiro acesso. <b>Administrador</b> vê e avalia todos os levantamentos e mexe em tudo. <b>Usuário</b> só faz e finaliza os próprios levantamentos.</p>' +
-    (f ? '<section class="card stack" style="border-color:var(--brand)"><h2>' + (f.id ? 'Editar usuário' : 'Novo usuário') + '</h2><label class="f"><span>E-mail</span><input type="email" id="usEmail" value="' + esc(f.email) + '" placeholder="nome@cocamar.com.br"></label><label class="f"><span>Nome (opcional)</span><input type="text" id="usNome" value="' + esc(f.nome) + '"></label><label class="f"><span>Perfil</span><select id="usPapel"><option value="usuario"' + (f.papel !== 'admin' ? ' selected' : '') + '>Usuário</option><option value="admin"' + (f.papel === 'admin' ? ' selected' : '') + '>Administrador</option></select></label><div class="row" style="justify-content:flex-end">' + (f.id ? '<button class="btn" data-act="us-reset" style="margin-right:auto">Redefinir senha</button>' : '') + '<button class="btn" data-act="us-cancel">Cancelar</button><button class="btn pri" data-act="us-save">Salvar</button></div></section>' : '') +
-    '<div class="card" style="padding:0">' + l.map(u => '<div class="unrow"><div class="grow"><b>' + esc(u.email) + '</b>' + (u.id === ME.id ? ' <span class="small mute">(você)</span>' : '') + '<div class="row small" style="gap:6px;margin-top:3px">' + (u.nome ? '<span class="mute">' + esc(u.nome) + '</span>' : '') + '<span class="pill ' + (u.papel === 'admin' ? 'pok' : 'p4') + '">' + (u.papel === 'admin' ? 'Administrador' : 'Usuário') + '</span>' + (!u.senha ? '<span class="pill pam">Aguardando 1º acesso</span>' : '') + '</div></div><button class="ib" data-act="us-edit" data-id="' + esc(u.id) + '" aria-label="Editar ' + esc(u.email) + '">' + ic.edit + '</button>' + (u.id !== ME.id ? '<button class="ib warnc" data-act="us-del" data-id="' + esc(u.id) + '" aria-label="Excluir ' + esc(u.email) + '">' + ic.trash + '</button>' : '<span style="width:44px"></span>') + '</div>').join('') + '</div></div>';
+    '<p class="small mute" style="margin:0">O usuário entra com o e-mail e a senha padrão <b>123456</b>, e cria a senha dele no primeiro acesso. <b>Administrador</b> vê e avalia todos os levantamentos e mexe em tudo. <b>Usuário</b> faz e finaliza levantamentos e vê só as unidades liberadas para ele.</p>' +
+    (f ? '<section class="card stack" style="border-color:var(--brand)"><h2>' + (f.id ? 'Editar usuário' : 'Novo usuário') + '</h2><label class="f"><span>E-mail</span><input type="email" id="usEmail" value="' + esc(f.email) + '" placeholder="nome@cocamar.com.br"></label><label class="f"><span>Nome (opcional)</span><input type="text" id="usNome" value="' + esc(f.nome) + '"></label><label class="f"><span>Perfil</span><select id="usPapel"><option value="usuario"' + (f.papel !== 'admin' ? ' selected' : '') + '>Usuário</option><option value="admin"' + (f.papel === 'admin' ? ' selected' : '') + '>Administrador</option></select></label>' + usUnidsCampo(f) + '<div class="row" style="justify-content:flex-end">' + (f.id ? '<button class="btn" data-act="us-reset" style="margin-right:auto">Redefinir senha</button>' : '') + '<button class="btn" data-act="us-cancel">Cancelar</button><button class="btn pri" data-act="us-save">Salvar</button></div></section>' : '') +
+    '<div class="card" style="padding:0">' + l.map(u => '<div class="unrow"><div class="grow"><b>' + esc(u.email) + '</b>' + (u.id === ME.id ? ' <span class="small mute">(você)</span>' : '') + '<div class="row small" style="gap:6px;margin-top:3px">' + (u.nome ? '<span class="mute">' + esc(u.nome) + '</span>' : '') + '<span class="pill ' + (u.papel === 'admin' ? 'pok' : 'p4') + '">' + (u.papel === 'admin' ? 'Administrador' : 'Usuário') + '</span>' + (u.papel !== 'admin' && (u.unids || []).length ? '<span class="pill p4">' + esc(usUnidsResumo(u.unids)) + '</span>' : '') + (!u.senha ? '<span class="pill pam">Aguardando 1º acesso</span>' : '') + '</div></div><button class="ib" data-act="us-edit" data-id="' + esc(u.id) + '" aria-label="Editar ' + esc(u.email) + '">' + ic.edit + '</button>' + (u.id !== ME.id ? '<button class="ib warnc" data-act="us-del" data-id="' + esc(u.id) + '" aria-label="Excluir ' + esc(u.email) + '">' + ic.trash + '</button>' : '<span style="width:44px"></span>') + '</div>').join('') + '</div></div>';
   if (f) setTimeout(() => { const i = $('#usEmail'); i && i.focus(); }, 50);
 }
 async function vStats() {
@@ -1415,13 +1433,16 @@ document.addEventListener('click', async e => {
     case 'us-add': usEdit = { email: '', nome: '', papel: 'usuario' }; vUsers(); window.scrollTo(0, 0); break;
     case 'us-edit': { const u = users().find(x => x.id === el.dataset.id); if (u) { usEdit = Object.assign({}, u); vUsers(); window.scrollTo(0, 0); } break; }
     case 'us-cancel': usEdit = null; vUsers(); break;
+    case 'us-un-all': document.querySelectorAll('#usUnList .mchk').forEach(l => { if (l.style.display !== 'none') l.querySelector('input').checked = true; }); { const sm = $('#usUnSum'); if (sm) sm.textContent = usUnidsResumo(usUnSel()); } break;
+    case 'us-un-none': document.querySelectorAll('.uschk').forEach(x => { x.checked = false; }); { const sm = $('#usUnSum'); if (sm) sm.textContent = usUnidsResumo([]); } break;
     case 'us-reset': { const u = users().find(x => x.id === usEdit.id); if (u && await confirmBox('Voltar a senha de ' + u.email + ' para a senha padrão 123456?', 'Redefinir')) { u.senha = ''; u.trocar = true; saveSettings(); toast('Senha redefinida para 123456.'); } break; }
     case 'us-save': {
       const em = $('#usEmail').value.trim().toLowerCase(), nome = $('#usNome').value.trim(), papel = $('#usPapel').value;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast('Digite um e-mail válido.'); break; }
       if (users().some(u => u.email.toLowerCase() === em && u.id !== usEdit.id)) { toast('Esse e-mail já está cadastrado.'); break; }
       if (usEdit.id === ME.id && papel !== 'admin') { toast('Você não pode tirar o seu próprio acesso de administrador.'); break; }
-      if (usEdit.id) Object.assign(users().find(u => u.id === usEdit.id), { email: em, nome, papel }); else users().push({ id: uid('us'), email: em, nome, papel, senha: '', trocar: true });
+      const un = papel === 'admin' ? [] : usUnSel();
+      if (usEdit.id) Object.assign(users().find(u => u.id === usEdit.id), { email: em, nome, papel, unids: un }); else users().push({ id: uid('us'), email: em, nome, papel, unids: un, senha: '', trocar: true });
       if (usEdit.id === ME.id) { await store.put('kv', em, 'sessao'); }
       saveSettings(); usEdit = null; vUsers(); toast('Usuário salvo. Senha inicial: 123456.'); break;
     }
@@ -1504,6 +1525,9 @@ document.addEventListener('input', e => {
   const el = e.target;
   if (soLeitura() && (el.dataset.b || el.dataset.s === undefined) && el.closest('#app')) return;
   if (el.id === 'unQ') { unQ = el.value; unListRender(); return; }
+  if (el.id === 'usUnQ') { const q = el.value.trim().toLowerCase(); document.querySelectorAll('#usUnList .mchk').forEach(l => { l.style.display = !q || l.dataset.txt.includes(q) ? '' : 'none'; }); return; }
+  if (el.classList.contains('uschk')) { const sm = $('#usUnSum'); if (sm) sm.textContent = usUnidsResumo(usUnSel()); return; }
+  if (el.id === 'usPapel') { const bx = $('#usUnBox'); if (bx) bx.style.display = el.value === 'admin' ? 'none' : ''; return; }
   if (el.id === 'hq') { hq = el.value; const pos = el.selectionStart; renderHome().then(() => { const n = $('#hq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} } }); return; }
   if (el.id === 'scQ') { scQ = el.value; scListRender(); return; }
   if (el.id === 'scReg') { scReg = el.value; scListRender(); return; }
