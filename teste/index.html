@@ -1278,14 +1278,21 @@ const baixar = (blob, nome) => { const a = document.createElement('a'); a.href =
 const hojeArq = () => new Date().toISOString().slice(0, 10);
 
 /* ---------- backup (só administradores) ---------- */
+async function bkJson() {
+  if (!isAdm()) return;
+  try { if (RC) await syncDown(); } catch (e) {}
+  const insp = (await store.all('insp')).filter(i => i && i.id);
+  const b = { app: 'levantamento-silos', versao: 1, criadoEm: new Date().toISOString(), por: ME ? ME.email : '', settings: clone(S), insp };
+  baixar(new Blob([JSON.stringify(b)], { type: 'application/json' }), 'backup-dados-silos-' + hojeArq() + '.json');
+  toast('Backup dos dados baixado: ' + insp.filter(i => !i.deleted && i.kind === 'insp2').length + ' inspeção(ões), ' + silosCad().length + ' silos, ' + users().length + ' usuário(s).', 4000);
+}
 async function bkDados(btn) {
   if (!isAdm()) return;
   const txt0 = btn ? btn.innerHTML : '', msg = t => { if (btn) btn.textContent = t; };
   try {
     msg('Atualizando os dados...'); try { if (RC) await syncDown(); } catch (e) {}
     const insp = (await store.all('insp')).filter(i => i && i.id);
-    const b = { app: 'levantamento-silos', versao: 1, criadoEm: new Date().toISOString(), por: ME ? ME.email : '', settings: clone(S), insp };
-    const files = { 'dados-para-restaurar.json': JSON.stringify(b) }, limpa = t => String(t || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const files = {}, limpa = t => String(t || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
     const fin = insp.filter(i => !i.deleted && i.kind === 'insp2' && i.status === 'finalizada').sort((a, c) => String(a.num).localeCompare(String(c.num)));
     let ok = 0, falha = 0;
     if (fin.length && !window.jspdf) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'jspdf.umd.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
@@ -1297,9 +1304,10 @@ async function bkDados(btn) {
         files[pasta + '/' + nome] = new Uint8Array(await pdf.arrayBuffer()); ok++;
       } catch (e) { console.error(e); falha++; }
     }
+    if (!ok) { toast(fin.length ? 'Não foi possível gerar os PDFs. Verifique a internet.' : 'Ainda não há inspeções finalizadas.', 4000); return; }
     msg('Compactando...');
-    baixar(zipBlob(files), 'backup-silos-' + hojeArq() + '.zip');
-    toast('Backup baixado: ' + ok + ' PDF(s) de inspeções finalizadas' + (falha ? ', ' + falha + ' não puderam ser gerados (sem internet para as fotos?)' : '') + '.', 4500);
+    baixar(zipBlob(files), 'pdfs-inspecoes-' + hojeArq() + '.zip');
+    toast('Baixado: ' + ok + ' PDF(s) de inspeções finalizadas' + (falha ? ', ' + falha + ' não puderam ser gerados (sem internet para as fotos?)' : '') + '.', 4500);
   } finally { if (btn) btn.innerHTML = txt0; }
 }
 /* lê um arquivo de dentro de um .zip (sem compressão ou deflate) */
@@ -1340,7 +1348,7 @@ async function bkFotos(btn) {
 async function bkRestaurar(f) {
   if (!isAdm() || !f) return;
   let b = null; try { b = JSON.parse(/\.zip$/i.test(f.name) ? await lerDoZip(await f.arrayBuffer(), 'dados-para-restaurar.json') : await f.text()); } catch (e) { b = null; }
-  if (!b || b.app !== 'levantamento-silos' || !Array.isArray(b.insp) || !b.settings) { toast('Esse arquivo não é um backup do app. Escolha o .zip baixado em "Baixar backup".', 4500); return; }
+  if (!b || b.app !== 'levantamento-silos' || !Array.isArray(b.insp) || !b.settings) { toast('Esse arquivo não é um backup do app. Escolha o .json baixado em "Baixar backup dos dados".', 4500); return; }
   const novas = b.insp.filter(i => i && i.id && !i.deleted);
   if (!(await confirmBox('Restaurar o backup de ' + fmtDate(String(b.criadoEm || '').slice(0, 10)) + '? Voltam ' + novas.length + ' inspeção(ões), o cadastro de silos, as unidades e os usuários desse arquivo. O que foi feito depois do backup em inspeções que não estão no arquivo continua.', 'Restaurar'))) return;
   const agora = Date.now(); let n = 0;
@@ -1501,7 +1509,7 @@ function renderCfg() {
     '<label class="f"><span>Nome completo (padrão)</span><input type="text" data-s="inspetor" value="' + esc(S.inspetor) + '" placeholder="Seu nome completo, já preenchido em cada nova inspeção"></label>' +
     '<label class="f"><span>Cargo / função</span><input type="text" data-s="formacao" value="' + esc(S.formacao) + '" placeholder="Ex.: Supervisor de unidade"></label>' +
     '<div><b>Logo da empresa</b><p class="small mute" style="margin:2px 0 8px">Aparece no app e no cabeçalho do relatório. Padrão: Cocamar.</p><div class="row"><img id="cfgLogo" class="' + ((S.logo || LOGO0) ? '' : 'hide') + '" src="' + esc(S.logo || LOGO0) + '" alt="Logo" style="height:56px;max-width:200px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px"><button class="btn" data-act="logo">' + ic.img + 'Escolher logo</button>' + (S.logo ? '<button class="btn warn sm" data-act="logo-del">Remover</button>' : '') + '</div></div>' +
-    (isAdm() ? '<div class="card stack" style="border-color:var(--c1);border-style:dashed;padding:12px 14px;gap:8px"><b>Backup <span class="small mute" style="font-weight:500">(só administradores)</span></b><p class="small mute" style="margin:0">Baixe de tempos em tempos, por exemplo uma vez por semana, e guarde os arquivos em local seguro. O backup é um .zip com uma pasta por unidade e, dentro, o PDF de cada inspeção finalizada. Ele também leva os dados para restaurar: inspeções, cadastro de silos, unidades e usuários. As fotos soltas vêm em um arquivo separado.</p><div class="row"><button class="btn" data-act="bk-dados">' + ic.dl + 'Baixar backup (.zip)</button><button class="btn" data-act="bk-fotos">' + ic.img + 'Baixar fotos (.zip)</button><button class="btn warn" data-act="bk-rest">' + ic.up + 'Restaurar backup</button></div><input type="file" id="bkFile" accept=".zip,.json,application/zip,application/json" class="hide"></div>' : '') +
+    (isAdm() ? '<div class="card stack" style="border-color:var(--c1);border-style:dashed;padding:12px 14px;gap:8px"><b>Backup <span class="small mute" style="font-weight:500">(só administradores)</span></b><p class="small mute" style="margin:0">Baixe de tempos em tempos, por exemplo uma vez por semana, e guarde os arquivos em local seguro. <b>Backup dos dados (.json):</b> todas as inspeções, o cadastro de silos, as unidades e os usuários. É o arquivo usado para voltar tudo em "Restaurar backup". <b>PDFs por unidade (.zip):</b> uma pasta por unidade com o PDF de cada inspeção finalizada. <b>Fotos (.zip):</b> todas as fotos soltas.</p><div class="row"><button class="btn" data-act="bk-json">' + ic.dl + 'Baixar backup dos dados (.json)</button><button class="btn" data-act="bk-dados">' + ic.pdf + 'Baixar PDFs por unidade (.zip)</button><button class="btn" data-act="bk-fotos">' + ic.img + 'Baixar fotos (.zip)</button><button class="btn warn" data-act="bk-rest">' + ic.up + 'Restaurar backup</button></div><input type="file" id="bkFile" accept=".zip,.json,application/zip,application/json" class="hide"></div>' : '') +
     '<p class="small mute" style="margin:0">' + (SB_ON ? (RC ? 'As inspeções ficam salvas neste aparelho e no banco online da empresa. Todos os celulares veem os mesmos dados.' : 'Banco online não conectado neste aparelho.') : RC ? 'As inspeções ficam salvas neste aparelho e na sua conta, visíveis só para você.' : 'As inspeções ficam salvas neste aparelho.') + '</p></div></div>';
   document.body.appendChild(el);
 }
@@ -1739,6 +1747,7 @@ document.addEventListener('click', async e => {
     case 'troca-silo': cur.silos = []; save(); render(); break;
     case 'hsort': { const k = el.dataset.k; hSort = hSort.k !== k ? { k, d: -1 } : hSort.d < 0 ? { k, d: 1 } : { k: '', d: -1 }; renderHome(); break; }
     case 'h-xlsx': hExportar(); break;
+    case 'bk-json': bkJson(); break;
     case 'bk-dados': if (!el.disabled) { el.disabled = true; try { await bkDados(el); } finally { el.disabled = false; } } break;
     case 'bk-fotos': if (!el.disabled) { el.disabled = true; try { await bkFotos(el); } finally { el.disabled = false; } } break;
     case 'bk-rest': if (isAdm() && $('#bkFile')) { $('#bkFile').value = ''; $('#bkFile').onchange = e => bkRestaurar(e.target.files[0]); $('#bkFile').click(); } break;
