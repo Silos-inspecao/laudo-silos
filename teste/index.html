@@ -1026,7 +1026,7 @@ function prio(c, ctx) {
 }
 const PRI_COR = { 1: '#b71c1c', 2: '#d35400', 3: '#b87800', 4: '#2e7d9a', 5: '#1b7a43' };
 const prioPill = p => p ? '<span class="pill" style="color:' + p.cor + '" title="Prioridade ' + p.k + (p.k === '1' ? ' (mais crítica)' : p.k === '5' ? ' (menos crítica)' : '') + '">' + p.t + '</span>' : '<span class="mute">—</span>';
-let hPri = '', hSort = { k: '', d: -1 };
+let hPri = '', hVis = '', hSort = { k: '', d: -1 };
 const HCOLS = [['num', 'Nº'], ['cod', 'Código'], ['uni', 'Unidade'], ['tag', 'TAG'], ['mod', 'Modelo'], ['pri', 'Prioridade'], ['st', 'Status'], ['an', 'Análise'], ['data', LAUDO_ON ? 'Concluído<br>em' : 'Concluído em']].concat(LAUDO_ON ? [['ldata', 'Conclusão<br>do laudo']] : []);
 const unDoCod = cod => { const u = unids().find(x => x.cod === String(cod)); return u ? unNome(u) : String(cod); };
 async function renderHome() {
@@ -1047,7 +1047,7 @@ async function renderHome() {
   const q = hq.trim().toLowerCase();
   const regU = u => { const x = unids().find(y => y.cod === codDe(u)); return x ? x.reg || '' : ''; };
   const base = rows.filter(r => (!hReg || regU(r.uni) === hReg) && (!hUni || codDe(r.uni) === hUni));
-  const vis = base.filter(r => (!hPri || (r.pr && r.pr.k === hPri)) && (!q || [r.i && r.i.num, r.uni, r.sl && r.sl.tag, r.sl && r.sl.modelo, r.i && r.i.inspetor, r.i && r.i.autor].join(' ').toLowerCase().includes(q)) && (!hSt || r.st.k === hSt) && (!hPar || (hPar === 'pend' ? ['pend', 'em'].includes(r.an.k) : r.an.k === hPar)));
+  const vis = base.filter(r => (!hPri || (r.pr && r.pr.k === hPri)) && (!q || [r.i && r.i.num, r.uni, r.sl && r.sl.tag, r.sl && r.sl.modelo, r.i && r.i.inspetor, r.i && r.i.autor].join(' ').toLowerCase().includes(q)) && (!hSt || r.st.k === hSt) && (!hVis || (hVis === 'sim') === ehVist(r.c)) && (!hPar || (hPar === 'pend' ? ['pend', 'em'].includes(r.an.k) : r.an.k === hPar)));
   const kpi = (t, n, c, sub) => '<div class="kpi"><span>' + t + '</span><b' + (c ? ' style="color:' + c + '"' : '') + '>' + n + '</b>' + (sub ? '<small class="mute">' + sub + '</small>' : '') + '</div>';
   const nPen = base.filter(r => r.st.k === 'pen').length, nVis = base.filter(r => r.st.k === 'vis').length, nAnd = base.filter(r => r.st.k === 'and').length, nCon = base.filter(r => r.st.k === 'con').length, nAg = base.filter(r => ['pend', 'em'].includes(r.an.k)).length, nNao = base.filter(r => r.an.k === 'nao').length;
   const sel = (id, val, opts) => '<select id="' + id + '" class="fsel">' + opts.map(([v, t]) => '<option value="' + v + '"' + (v === val ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
@@ -1067,6 +1067,7 @@ async function renderHome() {
     sel('hReg', hReg, [['', 'Regional: todas']].concat(REGS().filter(r => !unidsME() || unids().some(u => u.reg === r && podeUni(u.cod))).map(r => [r, r]))) +
     sel('hUni', hUni, [['', 'Unidade: todas']].concat(unids().filter(u => !hReg || u.reg === hReg).filter(u => podeUni(u.cod) && silosCad().some(c => c.cod === u.cod)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0)).map(u => [u.cod, esc(unNome(u))]))) +
     sel('hPri', hPri, [['', 'Prioridade: todas'], ['1', 'Prioridade 1 (mais crítica)'], ['2', 'Prioridade 2'], ['3', 'Prioridade 3'], ['4', 'Prioridade 4'], ['5', 'Prioridade 5 (menos crítica)']]) +
+    sel('hVis', hVis, [['', 'Vistoriado: todos'], ['sim', 'Vistoriado: sim'], ['nao', 'Vistoriado: não']]) +
     sel('hSt', hSt, [['', 'Status: todos'], ['pen', 'Pendente'], ['vis', 'Vistoriado'], ['and', 'Em andamento'], ['con', 'Concluído']]) +
     sel('hPar', hPar, [['', 'Análise: todas'], ['pend', 'Análise pendente'], ['lib', 'Liberado'], ['parc', 'Liberado com restrição'], ['nao', 'Não liberado']]) +
     '<div class="seg" style="margin:0"><button data-act="hView" data-v="lista" aria-pressed="' + (hView === 'lista') + '">' + ic.list + 'Lista</button><button data-act="hView" data-v="quadro" aria-pressed="' + (hView === 'quadro') + '">' + ic.board + 'Quadro</button></div></div>' +
@@ -1624,6 +1625,7 @@ document.addEventListener('input', e => {
   if (el.id === 'hReg') { hReg = el.value; hUni = ''; renderHome(); return; }
   if (el.id === 'hPri') { hPri = el.value; renderHome(); return; }
   if (el.id === 'hUni') { hUni = el.value; renderHome(); return; }
+  if (el.id === 'hVis') { hVis = el.value; renderHome(); return; }
   if (el.id === 'hSt' || el.id === 'hPar') { if (el.id === 'hSt') hSt = el.value; else hPar = el.value; renderHome(); return; }
   if (el.dataset.b === 'regional' && cur) { cur.regional = el.value; S.regional = el.value; saveSettings(); if (cur.unidade && !cur.unidOutra && !(UNI()).some(u => u[1] === cur.unidade && (!el.value || u[0] === el.value))) cur.unidade = ''; save(); renderTop(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (el.dataset.b === 'unidSel' && cur) { if (el.value === '__outra') { cur.unidOutra = true; if ((UNI()).some(u => u[1] === cur.unidade)) cur.unidade = ''; } else { cur.unidOutra = false; cur.unidade = el.value; const u = (UNI()).find(x => x[1] === el.value); if (u) { cur.regional = u[0]; S.regional = u[0]; saveSettings(); } } save(); renderTop(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
