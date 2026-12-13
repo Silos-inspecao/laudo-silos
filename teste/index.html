@@ -136,7 +136,7 @@ details.area[open] .where{background:var(--card)}
 .pdfb{color:#c62828}.pdfb .i{width:26px;height:26px}
 a.btn{text-decoration:none;color:inherit}a.btn.pri{color:var(--brandInk)}.laudob{color:#1565c0}.laudob .i,.upb .i{width:26px;height:26px}.upb{color:var(--mute)}.thome th.thic{font-size:11.5px;line-height:1.15;text-align:center;white-space:nowrap;padding-left:4px;padding-right:4px}
 .mlist{display:none;flex-direction:column;gap:10px}
-@media(max-width:820px){.tblw{display:none}.mlist{display:flex}}
+@media(max-width:920px){.tblw{display:none}.mlist{display:flex}}
 .board{display:grid;grid-template-columns:repeat(3,minmax(260px,1fr));gap:12px;overflow-x:auto}
 .bcol{background:light-dark(#e6eae5,#141b17);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
 .bh{display:flex;justify-content:space-between;align-items:center;padding:2px 4px}
@@ -207,7 +207,7 @@ table.eap input,table.eap select{min-height:40px;padding:6px 8px;font-size:15px}
 .f input[type=date]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
 .lgD{display:none}:root[data-theme=dark] .lgD{display:inline}:root[data-theme=dark] .lgL{display:none}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lgD{display:inline}:root:not([data-theme=light]) .lgL{display:none}}
 .thsort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;white-space:nowrap}.thsort:hover{color:var(--brand)}.thsort:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}.thsort .sa{font-size:10px;opacity:.55}.thsort[aria-sort=descending] .sa,.thsort[aria-sort=ascending] .sa{opacity:1;color:var(--brand)}
-.thome th{padding:10px 8px}.thome td{padding:10px 8px}.thome{font-size:13.5px}.ldcel{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}@media(max-width:1040px){.thome th:nth-child(2),.thome td:nth-child(2),.thome th:nth-child(5),.thome td:nth-child(5){display:none}}
+.thome th{padding:10px 6px}.thome td{padding:10px 6px}.thome .thsort{line-height:1.15;text-align:left}.thome{font-size:13.5px}.ldcel{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.pdfpair{display:inline-flex;align-items:center;gap:0;white-space:nowrap}@media(max-width:1000px){.thome{font-size:12.5px}.thome th,.thome td{padding:9px 4px}}@media(max-width:1260px){.thome th:nth-child(2),.thome td:nth-child(2),.thome th:nth-child(5),.thome td:nth-child(5){display:none}}
 .msel{border:1px solid var(--line,#ccd);border-radius:10px;background:var(--card,#fff)}
 .msel>summary{cursor:pointer;padding:11px 12px;list-style:none;font-weight:600}
 .msel>summary::after{content:'▾';float:right;opacity:.6}
@@ -734,7 +734,7 @@ let RC = null, ASSETS = null, DICT = null, SAMPLE = null, DL = null;
 /* ---------- Supabase (banco online, igual para todos os celulares) ---------- */
 const SB_URL = 'https://bmqxvphngtrjjzvhlshq.supabase.co', SB_KEY = 'sb_publishable_yPzLSjKlFpxFxmVmbiiSsA_Q3puXC-k';
 const SB_RO = true; // true no ambiente de teste: lê o banco oficial, mas nunca grava nele
-const LAUDO_ON = false; // anexar laudo técnico: guardado para a próxima etapa
+const LAUDO_ON = true; // anexar laudo técnico: guardado para a próxima etapa
 const SB_ON = !!(SB_URL && SB_KEY) && !(window.claude && window.claude.use);
 const SB_LOCAL = ['inspetor', 'formacao', 'regional'];
 let SB_COD = '', sbDesde = 0, sbPrim = true;
@@ -1027,7 +1027,7 @@ function prio(c, ctx) {
 const PRI_COR = { 1: '#b71c1c', 2: '#d35400', 3: '#b87800', 4: '#2e7d9a', 5: '#1b7a43' };
 const prioPill = p => p ? '<span class="pill" style="color:' + p.cor + '" title="Prioridade ' + p.k + (p.k === '1' ? ' (mais crítica)' : p.k === '5' ? ' (menos crítica)' : '') + '">' + p.t + '</span>' : '<span class="mute">—</span>';
 let hPri = '', hSort = { k: '', d: -1 };
-const HCOLS = [['num', 'Nº'], ['cod', 'Código'], ['uni', 'Unidade'], ['tag', 'TAG'], ['mod', 'Modelo'], ['pri', 'Prioridade'], ['st', 'Status'], ['an', 'Análise'], ['data', LAUDO_ON ? 'Conclusão' : 'Concluído em']];
+const HCOLS = [['num', 'Nº'], ['cod', 'Código'], ['uni', 'Unidade'], ['tag', 'TAG'], ['mod', 'Modelo'], ['pri', 'Prioridade'], ['st', 'Status'], ['an', 'Análise'], ['data', LAUDO_ON ? 'Concluído<br>em' : 'Concluído em']].concat(LAUDO_ON ? [['ldata', 'Conclusão<br>do laudo']] : []);
 const unDoCod = cod => { const u = unids().find(x => x.cod === String(cod)); return u ? unNome(u) : String(cod); };
 async function renderHome() {
   const tudo = (await store.all('insp')).filter(i => !i.deleted && i.kind === 'insp2');
@@ -1043,7 +1043,7 @@ async function renderHome() {
   const ins = todas.flatMap(i => (i.silos && i.silos.length ? i.silos : [null]).map(sl => { const c = sl && silosCad().find(x => ehDoCad(i, sl, x)); return { i, sl, c, pr: prio(c || sl, pctx), uni: i.unidade, st: stInsp(i), an: anInfo(i, sl) }; }));
   pend.concat(ins).forEach(r => { const l = laudoDe(laudoKey(r)); const o = l && (window.PARECER || []).find(x => x.k === l.parecer); if (o) r.an = { k: o.k, t: o.t, c: o.k === 'lib' ? 'pok' : o.k === 'parc' ? 'pam' : 'p1', laudo: true }; });
   const rows = ins.filter(r => r.st.k === 'and').concat(pend.filter(r => r.st.k === 'pen'), pend.filter(r => r.st.k === 'vis'), ins.filter(r => r.st.k !== 'and'));
-  const SV = { num: r => r.i ? r.i.num || '' : '', cod: r => parseInt(codDe(r.uni)) || 0, uni: r => String(r.uni || '').replace(/^\s*\d+\s*-\s*/, '').toLowerCase(), tag: r => r.sl ? r.sl.tag || '' : '', mod: r => modelo(r), pri: r => r.pr ? r.pr.n : -1, st: r => ({ pen: 0, vis: 1, and: 2, con: 3 })[r.st.k] || 0, an: r => ({ pend: 1, em: 2, lib: 3, parc: 4, nao: 5 })[r.an.k] || 0, data: r => dataConc(r) };
+  const SV = { num: r => r.i ? r.i.num || '' : '', cod: r => parseInt(codDe(r.uni)) || 0, uni: r => String(r.uni || '').replace(/^\s*\d+\s*-\s*/, '').toLowerCase(), tag: r => r.sl ? r.sl.tag || '' : '', mod: r => modelo(r), pri: r => r.pr ? r.pr.n : -1, st: r => ({ pen: 0, vis: 1, and: 2, con: 3 })[r.st.k] || 0, an: r => ({ pend: 1, em: 2, lib: 3, parc: 4, nao: 5 })[r.an.k] || 0, data: r => dataConc(r), ldata: r => (laudoDe(laudoKey(r)) || {}).data || '' };
   const q = hq.trim().toLowerCase();
   const regU = u => { const x = unids().find(y => y.cod === codDe(u)); return x ? x.reg || '' : ''; };
   const base = rows.filter(r => (!hReg || regU(r.uni) === hReg) && (!hUni || codDe(r.uni) === hUni));
@@ -1052,15 +1052,15 @@ async function renderHome() {
   const nPen = base.filter(r => r.st.k === 'pen').length, nVis = base.filter(r => r.st.k === 'vis').length, nAnd = base.filter(r => r.st.k === 'and').length, nCon = base.filter(r => r.st.k === 'con').length, nAg = base.filter(r => ['pend', 'em'].includes(r.an.k)).length, nNao = base.filter(r => r.an.k === 'nao').length;
   const sel = (id, val, opts) => '<select id="' + id + '" class="fsel">' + opts.map(([v, t]) => '<option value="' + v + '"' + (v === val ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
   const act = r => r.i ? 'data-act="open" data-id="' + esc(r.i.id) + '"' : 'data-act="start-cad" data-id="' + esc(r.c.id) + '"';
-  const laudoBtn = r => { const k = laudoKey(r); if (!k) return '<span class="mute small">-</span>'; const l = laudoDe(k); return l ? '<button class="ib laudob" data-act="laudo-ver" data-k="' + esc(k) + '" aria-label="Abrir laudo técnico" title="Laudo técnico">' + ic.laudo + '</button>' : isAdm() ? '<button class="ib upb" data-act="laudo-add" data-k="' + esc(k) + '" aria-label="Anexar laudo técnico" title="Anexar laudo técnico">' + ic.up + '</button>' : '<span class="mute small">-</span>'; };
+  const laudoBtn = r => { const k = laudoKey(r); if (!k) return '<span class="mute small">-</span>'; const l = laudoDe(k); return l ? '<button class="ib laudob" data-act="laudo-ver" data-k="' + esc(k) + '" aria-label="Abrir PDF do laudo técnico" title="PDF do laudo técnico">' + ic.laudo + '</button>' : ''; };
   const pdfBtn = r => r.i && r.i.status === 'finalizada' ? '<button class="ib pdfb" data-act="pdf-row" data-id="' + esc(r.i.id) + '" aria-label="Abrir PDF da inspeção ' + esc(r.i.num) + '" title="PDF da inspeção">' + ic.pdf + '</button>' : '<span class="mute small">-</span>';
   const modelo = r => r.sl ? r.sl.modelo || window.formaDe(r.sl) || '-' : '-';
   if (hSort.k && SV[hSort.k]) { const f = SV[hSort.k]; vis.sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * hSort.d; }); }
-  const tr = r => '<tr ' + act(r) + '><td><b class="num">' + esc(r.i ? r.i.num || '-' : '-') + '</b></td><td>' + esc(codDe(r.uni) || '-') + '</td><td style="white-space:normal">' + esc(String(r.uni || '-').replace(/^\s*\d+\s*-\s*/, '')) + '</td><td><b>' + esc(r.sl ? r.sl.tag || '-' : '-') + '</b></td><td class="small">' + esc(modelo(r)) + '</td><td style="white-space:nowrap">' + prioPill(r.pr) + '</td><td><span class="pill ' + r.st.c + '">' + r.st.t + '</span></td><td>' + (r.an.k ? '<span class="pill ' + r.an.c + '">' + r.an.t + '</span>' : '<span class="mute">—</span>') + '</td><td class="small">' + (dataConc(r) ? esc(fmtDate(dataConc(r))) + (laudoDe(laudoKey(r)) ? '<br><span class="mute" style="font-size:11px">laudo</span>' : '') : '<span class="mute">—</span>') + '</td><td style="text-align:center" class="nolink">' + pdfBtn(r) + '</td>' + (LAUDO_ON ? '<td style="text-align:center" class="nolink">' + laudoBtn(r) + '</td>' : '') + '</tr>';
-  const cardR = r => '<div class="card icard" ' + act(r) + ' role="button" tabindex="0"><div class="grow"><div class="row" style="gap:8px;justify-content:space-between"><b class="num">' + esc(r.i ? r.i.num || '-' : 'Ainda não iniciado') + '</b><span class="small mute">' + esc(dataConc(r) ? (laudoDe(laudoKey(r)) ? 'Laudo de ' : 'Concluído em ') + fmtDate(dataConc(r)) : '') + '</span></div><div style="font-size:17px;font-weight:700;margin-top:2px">' + esc(r.sl ? r.sl.tag || 'Sem TAG' : 'Sem silo') + ' <span class="small mute" style="font-weight:500">' + esc(modelo(r)) + '</span></div><div class="small mute">' + esc([r.uni, r.i && r.i.inspetor].filter(Boolean).join(' · ')) + '</div><div class="row" style="gap:6px;margin-top:6px"><span class="pill ' + r.st.c + '">' + r.st.t + '</span>' + (r.an.k ? '<span class="pill ' + r.an.c + '">' + r.an.t + '</span>' : '') + (r.st.k === 'pen' ? prioPill(r.pr) : '') + '</div></div>' + '<div class="stack" style="gap:2px;align-items:center">' + (r.i && r.i.status === 'finalizada' ? pdfBtn(r) : '') + (laudoKey(r) && (laudoDe(laudoKey(r)) || isAdm()) ? laudoBtn(r) : '') + '</div></div>';
+  const tr = r => '<tr ' + act(r) + '><td><b class="num">' + esc(r.i ? r.i.num || '-' : '-') + '</b></td><td>' + esc(codDe(r.uni) || '-') + '</td><td style="white-space:normal">' + esc(String(r.uni || '-').replace(/^\s*\d+\s*-\s*/, '')) + '</td><td><b>' + esc(r.sl ? r.sl.tag || '-' : '-') + '</b></td><td class="small">' + esc(modelo(r)) + '</td><td style="white-space:nowrap">' + prioPill(r.pr) + '</td><td><span class="pill ' + r.st.c + '">' + r.st.t + '</span></td><td>' + (r.an.k ? '<span class="pill ' + r.an.c + '">' + r.an.t + '</span>' : '<span class="mute">—</span>') + '</td><td class="small">' + (dataConc(r) ? esc(fmtDate(dataConc(r))) : '<span class="mute">—</span>') + '</td>' + (LAUDO_ON ? '<td class="small">' + (laudoDe(laudoKey(r)) && laudoDe(laudoKey(r)).data ? esc(fmtDate(laudoDe(laudoKey(r)).data)) : '<span class="mute">—</span>') + '</td>' : '') + '<td style="text-align:center" class="nolink">' + '<span class="pdfpair">' + pdfBtn(r) + (laudoDe(laudoKey(r)) ? laudoBtn(r) : '') + '</span></td></tr>';
+  const cardR = r => '<div class="card icard" ' + act(r) + ' role="button" tabindex="0"><div class="grow"><div class="row" style="gap:8px;justify-content:space-between"><b class="num">' + esc(r.i ? r.i.num || '-' : 'Ainda não iniciado') + '</b><span class="small mute">' + esc([dataConc(r) ? 'Concluído em ' + fmtDate(dataConc(r)) : '', laudoDe(laudoKey(r)) && laudoDe(laudoKey(r)).data ? 'Laudo de ' + fmtDate(laudoDe(laudoKey(r)).data) : ''].filter(Boolean).join(' · ')) + '</span></div><div style="font-size:17px;font-weight:700;margin-top:2px">' + esc(r.sl ? r.sl.tag || 'Sem TAG' : 'Sem silo') + ' <span class="small mute" style="font-weight:500">' + esc(modelo(r)) + '</span></div><div class="small mute">' + esc([r.uni, r.i && r.i.inspetor].filter(Boolean).join(' · ')) + '</div><div class="row" style="gap:6px;margin-top:6px"><span class="pill ' + r.st.c + '">' + r.st.t + '</span>' + (r.an.k ? '<span class="pill ' + r.an.c + '">' + r.an.t + '</span>' : '') + (r.st.k === 'pen' ? prioPill(r.pr) : '') + '</div></div>' + '<div class="stack" style="gap:2px;align-items:center">' + (r.i && r.i.status === 'finalizada' ? pdfBtn(r) : '') + (laudoDe(laudoKey(r)) ? laudoBtn(r) : '') + '</div></div>';
   const cols = [['pen', 'Pendente'], ['vis', 'Vistoriado'], ['and', 'Em andamento'], ['con', 'Concluído']];
   const quadro = '<div class="board">' + cols.map(([k, t]) => { const l = vis.filter(r => r.st.k === k); return '<div class="bcol"><div class="bh"><b>' + t + '</b><span class="pill p4">' + l.length + '</span></div>' + (l.map(cardR).join('') || '<p class="small mute" style="margin:6px 4px">Nada aqui.</p>') + '</div>'; }).join('') + '</div>';
-  const lista = '<div class="tblw card"><table class="tbl thome"><thead><tr>' + HCOLS.map(([k, t]) => '<th><button class="thsort" data-act="hsort" data-k="' + k + '" aria-sort="' + (hSort.k === k ? (hSort.d < 0 ? 'descending' : 'ascending') : 'none') + '">' + t + '<span class="sa">' + (hSort.k === k ? (hSort.d < 0 ? '▼' : '▲') : '⇅') + '</span></button></th>').join('') + (LAUDO_ON ? '<th class="thic">PDF<br>inspeção</th>' : '<th>PDF</th>') + (LAUDO_ON ? '<th class="thic">PDF<br>laudo</th>' : '') + '</tr></thead><tbody>' + vis.map(tr).join('') + '</tbody></table></div><div class="mlist">' + vis.map(cardR).join('') + '</div>';
+  const lista = '<div class="tblw card"><table class="tbl thome"><thead><tr>' + HCOLS.map(([k, t]) => '<th><button class="thsort" data-act="hsort" data-k="' + k + '" aria-sort="' + (hSort.k === k ? (hSort.d < 0 ? 'descending' : 'ascending') : 'none') + '">' + t + '<span class="sa">' + (hSort.k === k ? (hSort.d < 0 ? '▼' : '▲') : '⇅') + '</span></button></th>').join('') + '<th>PDF</th>' + '</tr></thead><tbody>' + vis.map(tr).join('') + '</tbody></table></div><div class="mlist">' + vis.map(cardR).join('') + '</div>';
   app.innerHTML = '<div class="stack"><div class="row" style="align-items:flex-end"><div class="grow"><h1 style="margin:0">Inspeções de Silo</h1><p class="small mute" style="margin:2px 0 0">Os pendentes estão em ordem de prioridade (formato e idade do silo). Toque em um para começar. Perfil: ' + (isAdm() ? 'Administrador' : 'Usuário') + '</p></div></div>' +
     '<div class="kpis"' + (isAdm() ? ' style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"' : '') + '>' + kpi('Pendentes', nPen) + kpi('Vistoriados', nVis, nVis ? 'light-dark(#00796b,#4db6ac)' : '', 'inspeção opcional') + kpi('Em andamento', nAnd, nAnd ? 'var(--amber)' : '') + kpi('Concluídos', nCon, nCon ? 'var(--ok)' : '') + kpi('Análise pendente', nAg, nAg ? 'var(--c2)' : '') + (isAdm() ? kpi('Não liberados', nNao, nNao ? 'var(--c1)' : '') : '') + '</div>' +
     '<div class="filt"><label class="srch">' + ic.search + '<input type="search" id="hq" value="' + esc(hq) + '" placeholder="Nº, código, unidade ou TAG"></label>' +
@@ -1152,6 +1152,7 @@ function vSilo() {
     '<h2 style="margin-top:8px">Inspeção por local</h2><p class="small mute" style="margin:0">Toque em cada local, fale o que está vendo e tire as fotos.</p><div class="tiles">' +
     tile('Geral', 'Fotos do silo', 0, 0, '', nv + ' foto(s)') +
     secs.map(sec => { const its = sec.itens; const st = its.map(it => NE((s.pontos[it.id] || {}).s)); const f = st.filter(Boolean).length; const worst = st.includes('ur') ? '#b71c1c' : st.includes('pr') ? '#d35400' : ''; return tile(sec.sec, sec.sec, its.length, f, worst, f + ' de ' + its.length); }).join('') + '</div>' +
+    (isAdm() && LAUDO_ON ? laudoSecao(s) : '') +
     (cur.status === 'finalizada' && isAdm() ? '<section class="sec card stack" style="border-color:var(--brand);border-width:2px"><h2>Análise da manutenção</h2><p class="small mute" style="margin:0">Controle interno da manutenção. Não aparece no relatório nem para a unidade.</p>' + '<div class="recs">' + PAR.map(o => '<button class="rec rec-' + o.k + '" data-act="par" data-v="' + o.k + '" aria-pressed="' + (s.parecer === o.k) + '"' + (isAdm() ? '' : ' disabled') + '><svg viewBox="0 0 48 48" aria-hidden="true">' + REC_IC[o.k] + '</svg><b>' + o.t + '</b><span>' + o.d + '</span></button>').join('') + '</div>' +
       '<b>Descrição breve</b>' + (isAdm() ? ta('tPar', b0 + '.parecerTxt', s.parecerTxt, 'O que a manutenção constatou e o que deve ser feito.') + '<div class="row"><button class="btn sm aiBtn" data-act="ai-par">' + ic.spark + 'Organizar o texto</button></div>' : '<p style="margin:0;white-space:pre-wrap">' + esc(s.parecerTxt || '-') + '</p>') +
  '</section>' : '') +
@@ -1413,17 +1414,23 @@ async function criarInspCad(c, semDono) {
   await store.put('insp', i); pushRemote(i); return i;
 }
 /* ---------- laudo técnico anexado (por silo do cadastro) ---------- */
+function laudoSecao(s) {
+  const c = silosCad().find(x => ehDoCad(cur, s, x)); if (!c) return '';
+  const v = ehVist(c), l = laudoDe(c.id);
+  return '<section class="sec card stack" style="border-color:light-dark(#00796b,#4db6ac);border-width:2px"><div><h2 style="margin:0">Vistoria / laudo técnico</h2><p class="small mute" style="margin:2px 0 0">Só a manutenção vê. Não aparece para a unidade nem no relatório da inspeção.</p></div>' +
+    '<div><b class="small">Já foi vistoriado?</b><div class="seg" style="margin-top:6px"><button data-act="vist-set" data-k="' + esc(c.id) + '" data-v="Sim" aria-pressed="' + v + '">Sim</button><button data-act="vist-set" data-k="' + esc(c.id) + '" data-v="" aria-pressed="' + !v + '">Não</button></div></div>' +
+    (v ? (l ? '<div class="g2">' + [['Data do laudo', l.data ? fmtDate(l.data) : ''], ['Fornecedor', l.empresa], ['Nº da ART', l.art || l.rt || '—'], ['Arquivo', l.nome]].map(([t, x]) => '<div><span class="small mute">' + t + '</span><div><b>' + esc(x || '') + '</b></div></div>').join('') + '</div><div class="row"><button class="btn pri" data-act="laudo-ver" data-k="' + esc(c.id) + '">' + ic.laudo + 'Abrir laudo</button><button class="btn" data-act="laudo-add" data-k="' + esc(c.id) + '">' + ic.edit + 'Editar</button></div>'
+      : '<div class="row"><button class="btn pri" data-act="laudo-add" data-k="' + esc(c.id) + '">' + ic.up + 'Incluir laudo</button><span class="small mute">Fornecedor, data, ART (se tiver) e o PDF do laudo.</span></div>') : '') + '</section>';
+}
 const laudoKey = r => LAUDO_ON && r.c ? r.c.id : '';
 const laudoDe = k => (k && (S.laudos || {})[k]) || null;
-const dataConc = r => { const l = laudoDe(laudoKey(r)); return l && l.data ? l.data : (r.i && r.i.status === 'finalizada' ? (r.i.finalizadoEm || r.i.data || '') : ''); };
+const dataConc = r => r.i && r.i.status === 'finalizada' ? (r.i.finalizadoEm || r.i.data || '') : '';
 function laudoForm(k) {
   const c = silosCad().find(x => x.id === k), l = laudoDe(k) || {}, el = document.createElement('div'); el.className = 'sheet'; el.id = 'laudoSh';
   const inp = (id, lab, v, ph, t) => '<label class="f"><span>' + lab + '</span><input type="' + (t || 'text') + '" id="' + id + '" value="' + esc(v || '') + '" placeholder="' + esc(ph || '') + '"></label>';
   el.innerHTML = '<div class="in" style="max-width:480px"><div class="hd"><b class="grow">Laudo técnico · ' + esc(c ? c.tag + ' · ' + unDoCod(c.cod) : '') + '</b><button class="ib" data-x="1" aria-label="Fechar">' + ic.x + '</button></div><div class="bd stack">' +
     inp('ldData', 'Data do laudo *', l.data, '', 'date') + inp('ldEmp', 'Fornecedor (empresa que fez o laudo) *', l.empresa, 'Ex.: T3 Inovação e Engenharia') + inp('ldArt', 'Nº da ART (se tiver)', l.art || l.rt, 'Ex.: 1720265432109') +
     '<div class="f"><span>Arquivo do laudo (PDF) *</span><div class="row" style="gap:8px;align-items:center"><button type="button" class="btn" id="ldPick">' + ic.up + (l.nome ? 'Trocar arquivo' : 'Escolher arquivo') + '</button><span class="small mute grow" id="ldNome">' + esc(l.nome || 'Nenhum arquivo') + '</span></div><input type="file" id="ldFile" accept="application/pdf,image/*" class="hide"></div>' +
-    '<div class="f"><span>Parecer do laudo *</span><div class="recs">' + PAR.map(o => '<button type="button" class="rec rec-' + o.k + '" data-ldpar="' + o.k + '" aria-pressed="' + (l.parecer === o.k) + '"><svg viewBox="0 0 48 48" aria-hidden="true">' + REC_IC[o.k] + '</svg><b>' + o.t + '</b><span>' + o.d + '</span></button>').join('') + '</div></div>' +
-    '<label class="f"><span>Descrição do parecer</span><textarea id="ldDesc" rows="4" placeholder="Ex.: Liberado até o 15º anel, com os 3 anéis de cima vazios, até as adequações.">' + esc(l.parDesc || '') + '</textarea></label>' +
     '<p class="small" id="ldMsg" style="margin:0;color:var(--c1);min-height:1.2em"></p><div class="row">' + (laudoDe(k) ? '<button class="btn warn" id="ldDel">' + ic.trash + 'Excluir</button>' : '') + '<span class="grow"></span><button class="btn" data-x="1">Cancelar</button><button class="btn pri" id="ldSave">Salvar</button></div></div></div>';
   document.body.appendChild(el);
   let arq = null, par = l.parecer || '';
@@ -1431,10 +1438,10 @@ function laudoForm(k) {
     if (e.target === el || e.target.closest('[data-x]')) { el.remove(); return; }
     const pb = e.target.closest('[data-ldpar]'); if (pb) { par = pb.dataset.ldpar; el.querySelectorAll('[data-ldpar]').forEach(b => b.setAttribute('aria-pressed', String(b === pb))); return; }
     if (e.target.closest('#ldPick')) { $('#ldFile').click(); return; }
-    if (e.target.closest('#ldDel')) { if (await confirmBox('Excluir o laudo anexado deste silo?', 'Excluir')) { const o = laudoDe(k); if (o && o.fid) store.del('photos', o.fid); delete S.laudos[k]; S.updated = Date.now(); saveSettings(); el.remove(); renderHome(); toast('Laudo excluído.'); } return; }
+    if (e.target.closest('#ldDel')) { if (await confirmBox('Excluir o laudo anexado deste silo?', 'Excluir')) { const o = laudoDe(k); if (o && o.fid) store.del('photos', o.fid); delete S.laudos[k]; S.updated = Date.now(); saveSettings(); el.remove(); if (cur) render(); else renderHome(); toast('Laudo excluído.'); } return; }
     if (e.target.closest('#ldSave')) {
-      const v = { data: $('#ldData').value, empresa: $('#ldEmp').value.trim(), art: $('#ldArt').value.trim(), parecer: par, parDesc: $('#ldDesc').value.trim() };
-      const falta = [!v.data && 'data do laudo', !v.empresa && 'fornecedor', !arq && !l.nome && 'arquivo do laudo', !v.parecer && 'parecer'].filter(Boolean);
+      const v = { data: $('#ldData').value, empresa: $('#ldEmp').value.trim(), art: $('#ldArt').value.trim() };
+      const falta = [!v.data && 'data do laudo', !v.empresa && 'fornecedor', !arq && !l.nome && 'arquivo do laudo'].filter(Boolean);
       if (falta.length) { $('#ldMsg').textContent = 'Preencha: ' + falta.join(', ') + '.'; return; }
       const bt = $('#ldSave'); bt.disabled = true; bt.textContent = 'Salvando…';
       const novo = Object.assign({}, l, v, { por: ME ? ME.email : '', em: new Date().toISOString() });
@@ -1447,7 +1454,7 @@ function laudoForm(k) {
       S.laudos = S.laudos || {}; S.laudos[k] = novo; { const cv = silosCad().find(x => x.id === k); if (cv) cv.vist = 'Sim'; } S.updated = Date.now(); saveSettings();
       let criou = null; const cc = silosCad().find(x => x.id === k);
       if (false && cc && !(await store.all('insp')).some(i => !i.deleted && i.kind === 'insp2' && (i.silos || []).some(sl => ehDoCad(i, sl, cc)))) criou = await criarInspCad(cc, true);
-      el.remove(); renderHome();
+      el.remove(); if (cur) { const y = window.scrollY; render(); window.scrollTo(0, y); } else renderHome();
       if (criou) { setTimeout(async () => { const i2 = await store.get('insp', criou.id); toast('Laudo salvo. Inspeção ' + ((i2 && i2.num) || '') + ' criada para este silo.', 4000); }, 1200); return; }
       toast(novo.aid || !ASSETS ? 'Laudo salvo.' : 'Laudo salvo. O arquivo será enviado quando houver internet.', 3500);
     }
@@ -1568,6 +1575,7 @@ document.addEventListener('click', async e => {
     case 'troca-silo': cur.silos = []; save(); render(); break;
     case 'hsort': { const k = el.dataset.k; hSort = hSort.k !== k ? { k, d: -1 } : hSort.d < 0 ? { k, d: 1 } : { k: '', d: -1 }; renderHome(); break; }
     case 'hView': hView = el.dataset.v; renderHome(); break;
+    case 'vist-set': { if (!isAdm()) break; const c = silosCad().find(x => x.id === el.dataset.k); if (c) { c.vist = el.dataset.v; S.updated = Date.now(); saveSettings(); const y = window.scrollY; render(); window.scrollTo(0, y); } break; }
     case 'laudo-add': { e.stopPropagation(); if (isAdm()) laudoForm(el.dataset.k); break; }
     case 'laudo-ver': { e.stopPropagation(); laudoVer(el.dataset.k); break; }
     case 'pdf-row': { e.stopPropagation(); const i = await store.get('insp', el.dataset.id); if (i) pdfSheet(i); break; }
