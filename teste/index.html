@@ -874,17 +874,31 @@ const tipoCurto = t => ({ 'Silo armazenador': 'Armazenador', 'Silo pulmão': 'Pu
 const cadDesc = c => [c.modelo || window.formaDe(c), c.cap ? c.cap + ' t' : '', c.fab === 'Outro' ? c.fabOutro : c.fab, c.ano ? 'fab. ' + c.ano : ''].filter(Boolean).join(' · ');
 function siloDoCad(c) {
   const n = novoSilo(1);
-  Object.assign(n, { cadId: c.id, tipo: 'Silo pulmão', forma: window.formaDe(c), capacidade: c.cap || '', fab: c.fab || '', fabOutro: c.fabOutro || '', modelo: c.modelo || '', tipoUnid: c.tipoUnid || '', ano: c.ano || '' });
+  Object.assign(n, { cadId: c.id, tipo: 'Silo pulmão', forma: window.formaDe(c), capacidade: c.cap || '', fab: c.fab || '', fabOutro: c.fabOutro || '', modelo: c.modelo || '', tipoUnid: c.tipoUnid || '', ano: c.ano || '', diametro: c.diam || '', aneis: c.aneis || '', altura: c.altura || '' });
   const m = String(c.tag || '').match(/^SIP-?(\d{1,4})$/i);
   n.tagPre = 'SIP'; n.tagNum = m ? m[1].padStart(4, '0') : '0001'; n.tag = 'SIP-' + n.tagNum; n.nome = n.tag; n.tagFixa = !!m;
   return n;
 }
+/* o que a unidade preencher na ficha completa o cadastro de silos (só campos preenchidos) */
+const CAD_DA_FICHA = [['forma', 'forma'], ['cap', 'capacidade'], ['fab', 'fab'], ['fabOutro', 'fabOutro'], ['diam', 'diametro'], ['aneis', 'aneis'], ['altura', 'altura']];
+function cadDoSilo(c, sl) {
+  let m = false;
+  CAD_DA_FICHA.forEach(([kc, ks]) => { const v = String(sl[ks] == null ? '' : sl[ks]).trim(); if (v && String(c[kc] || '') !== v) { c[kc] = v; m = true; } });
+  return m;
+}
+function cadDasInsp(lista) {
+  let m = false;
+  (lista || []).forEach(i => (i.silos || []).forEach(sl => { const c = silosCad().find(x => ehDoCad(i, sl, x)); if (c && cadDoSilo(c, sl)) m = true; }));
+  if (m) { S.updated = Date.now(); saveSettings(); }
+  return m;
+}
+let cadT = null;
 function syncCad(i) {
   const cod = codDe(i.unidade);
   (i.silos || []).forEach(sl => {
     let c = sl.cadId && silosCad().find(x => x.id === sl.cadId);
     if (!c) { c = { id: uid('sc'), cod, ord: silosCad().filter(x => x.cod === cod).length + 1, modelo: '' }; silosCad().push(c); sl.cadId = c.id; }
-    Object.assign(c, { tag: sl.tag, tipo: 'Silo pulmão', forma: sl.forma || c.forma || '', cap: sl.capacidade || c.cap || '', fab: sl.fab, fabOutro: sl.fabOutro || '' });
+    cadDoSilo(c, sl);
   });
   saveSettings();
 }
@@ -951,7 +965,7 @@ async function uploadPending(insp) {
 
 /* ---------- salvar e sincronizar ---------- */
 let saveT = null, pushT = null, pushing = false; const pending = new Map();
-function save() { if (!cur) return; cur.updated = Date.now(); clearTimeout(saveT); saveT = setTimeout(() => { store.put('insp', clone(cur)); pushRemote(cur); setSync(); }, 400); }
+function save() { if (!cur) return; cur.updated = Date.now(); clearTimeout(cadT); cadT = setTimeout(() => { if (cur) cadDasInsp([cur]); }, 1500); clearTimeout(saveT); saveT = setTimeout(() => { store.put('insp', clone(cur)); pushRemote(cur); setSync(); }, 400); }
 function pushRemote(doc) { if (!RC || SB_RO) return; if (SB_ON && !doc.num && doc.kind === 'insp2' && !doc.deleted) numerar(doc); pending.set(doc.id, doc); clearTimeout(pushT); pushT = setTimeout(flush, 1500); setSync(); }
 async function flush() {
   if (!RC) return; if (pushing) { pushT = setTimeout(flush, 1000); return; } pushing = true;
@@ -1198,7 +1212,7 @@ function vSilCad() {
     sel('scMod', 'Modelo *', [''].concat(MODELOS), f.modelo) + sel('scTU', 'Tipo da unidade', ['', 'Armazenadora', 'Transbordo'], f.tipoUnid) +
     inp('scCap', 'Capacidade (t)', f.cap, 'Ex.: 700', 1) + sel('scFab', 'Fabricante', O.fab, f.fab) +
     inp('scFabO', 'Fabricante (se Outro)', f.fabOutro, 'Nome do fabricante') + inp('scAno', 'Ano de fabricação', f.ano, 'Ex.: 2015', 1) +
-    inp('scMov', 'Movimentação anual (t)', f.mov, '', 1) + '<label class="f"><span>Vistoriado</span><select id="scVist"><option value=""' + (ehVist(f) ? '' : ' selected') + '>Não</option><option value="Sim"' + (ehVist(f) ? ' selected' : '') + '>Sim</option></select></label>' + inp('scRef', 'Reforma (ano)', f.reforma, 'Ex.: 2025. Se já foi feita, conta no lugar do ano de fabricação', 1) + '</div>' +
+    inp('scDiam', 'Diâmetro (m)', f.diam, 'Ex.: 11,40', 1) + inp('scAneis', 'Nº de anéis', f.aneis, 'Ex.: 14', 1) + inp('scAlt', 'Altura do corpo (m)', f.altura, '', 1) + inp('scMov', 'Movimentação anual (t)', f.mov, '', 1) + '<label class="f"><span>Vistoriado</span><select id="scVist"><option value=""' + (ehVist(f) ? '' : ' selected') + '>Não</option><option value="Sim"' + (ehVist(f) ? ' selected' : '') + '>Sim</option></select></label>' + inp('scRef', 'Reforma (ano)', f.reforma, 'Ex.: 2025. Se já foi feita, conta no lugar do ano de fabricação', 1) + '</div>' +
     '<div class="row"><button class="btn pri" data-act="sc-save">Salvar</button><button class="btn" data-act="sc-cancel">Cancelar</button>' + (f.id ? '<span class="grow"></span><button class="btn warn" data-act="sc-del" data-id="' + esc(f.id) + '">' + ic.trash + 'Excluir</button>' : '') + '</div></section>' : '';
   app.innerHTML = '<div class="stack"><div class="row"><div class="grow"><h1 style="margin:0">Cadastro de silos</h1><p class="small mute" style="margin:2px 0 0">Base usada para preencher a ficha e montar a lista de pendentes. O que for alterado aqui já vale para as próximas inspeções.</p></div><button class="btn pri" data-act="sc-add">' + ic.plus + 'Incluir silo</button></div>' + form +
     '<div class="filt"><label class="srch">' + ic.search + '<input type="search" id="scQ" value="' + esc(scQ) + '" placeholder="Código, unidade, TAG, modelo ou fabricante"></label><select id="scReg" class="fsel"><option value="">Regional: todas</option>' + REGS().map(r => '<option' + (r === scReg ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select></div><div id="scList"></div></div>';
@@ -1546,7 +1560,7 @@ document.addEventListener('click', async e => {
       if (!cod || !n || !modelo) { toast('Preencha a unidade, a TAG e o modelo.'); break; }
       const tag = 'SIP-' + n.padStart(4, '0').slice(-4);
       if (silosCad().some(c => c.cod === cod && c.tag === tag && c.id !== scEdit.id)) { toast('Já existe o ' + tag + ' nessa unidade.'); break; }
-      const d = { cod, tag, ord: parseInt(n) || 0, tipo: 'Silo pulmão', modelo, forma: formaDoModelo(modelo), tipoUnid: v('scTU') || window.tipoUnidDe(cod) || '', cap: v('scCap'), fab: v('scFab'), fabOutro: v('scFab') === 'Outro' ? v('scFabO') : '', ano: v('scAno'), mov: v('scMov'), vist: v('scVist'), reforma: v('scRef') };
+      const d = { cod, tag, ord: parseInt(n) || 0, tipo: 'Silo pulmão', modelo, forma: formaDoModelo(modelo), tipoUnid: v('scTU') || window.tipoUnidDe(cod) || '', cap: v('scCap'), fab: v('scFab'), fabOutro: v('scFab') === 'Outro' ? v('scFabO') : '', ano: v('scAno'), diam: v('scDiam'), aneis: v('scAneis'), altura: v('scAlt'), mov: v('scMov'), vist: v('scVist'), reforma: v('scRef') };
       if (scEdit.id) Object.assign(silosCad().find(c => c.id === scEdit.id) || {}, d); else silosCad().push(Object.assign({ id: cadIdDe(d) }, d));
       saveSettings(); scEdit = null; vSilCad(); toast('Silo salvo.'); break;
     }
@@ -1660,6 +1674,7 @@ window.addEventListener('offline', setSync);
   const last = await store.get('kv', 'last'); if (last && !cur) openInsp(last);
   for (const i of await store.all('insp')) if (!cur || i.id !== cur.id) await uploadPending(i);
   laudoUploadPend();
+  cadDasInsp(await store.all('insp'));
   if (SB_ON) {
     const puxar = async () => { if (!RC || document.hidden || !navigator.onLine) return; flush(); for (const i of await store.all('insp')) if (!i.num && !i.deleted && i.kind === 'insp2') await numerar(i); const m = await syncDown(); if (m && !cur && tela === 'insp' && !$('.sheet') && !document.body.classList.contains('auth') && !(document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) render(); };
     setInterval(puxar, 30000); document.addEventListener('visibilitychange', puxar); window.addEventListener('online', puxar);
