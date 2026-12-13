@@ -1027,7 +1027,7 @@ const RO_EDIT = /^(pick-silo|troca-silo|add-silo|del-silo|fic|st|add-photo|del-p
 
 let stReg = '';
 let hReg = '', hUni = '';
-let hq = '', hSt = '', hPar = '', hView = 'lista';
+let hq = '', hSt = '', hPar = '', hExp = null;
 /* prioridade (0 a 100): formato até 45 (elevado 45; plano e melita 15) + idade até 40 (o mais antigo da base 40, o mais novo 0) + não vistoriado 15 (vistoriado 0) */
 function prioCtx() { const anos = silosCad().map(anoRef).filter(Boolean); return { min: anos.length ? Math.min(...anos) : 0, max: anos.length ? Math.max(...anos) : 0 }; }
 function prio(c, ctx) {
@@ -1072,8 +1072,7 @@ async function renderHome() {
   if (hSort.k && SV[hSort.k]) { const f = SV[hSort.k]; vis.sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * hSort.d; }); }
   const tr = r => '<tr ' + act(r) + '><td><b class="num">' + esc(r.i ? r.i.num || '-' : '-') + '</b></td><td>' + esc(codDe(r.uni) || '-') + '</td><td style="white-space:normal">' + esc(String(r.uni || '-').replace(/^\s*\d+\s*-\s*/, '')) + '</td><td><b>' + esc(r.sl ? r.sl.tag || '-' : '-') + '</b></td><td class="small">' + esc(modelo(r)) + '</td><td style="white-space:nowrap">' + prioPill(r.pr) + '</td><td><span class="pill ' + r.st.c + '">' + r.st.t + '</span></td><td>' + (r.an.k ? '<span class="pill ' + r.an.c + '">' + r.an.t + '</span>' : '<span class="mute">—</span>') + '</td><td class="small">' + (dataConc(r) ? esc(fmtDate(dataConc(r))) : '<span class="mute">—</span>') + '</td>' + (LAUDO_ON ? '<td class="small">' + (laudoDe(laudoKey(r)) && laudoDe(laudoKey(r)).data ? esc(fmtDate(laudoDe(laudoKey(r)).data)) : '<span class="mute">—</span>') + '</td>' : '') + '<td style="text-align:center" class="nolink">' + '<span class="pdfpair">' + pdfBtn(r) + (laudoDe(laudoKey(r)) ? laudoBtn(r) : '') + '</span></td></tr>';
   const cardR = r => '<div class="card icard" ' + act(r) + ' role="button" tabindex="0"><div class="grow"><div class="row" style="gap:8px;justify-content:space-between"><b class="num">' + esc(r.i ? r.i.num || '-' : 'Ainda não iniciado') + '</b><span class="small mute">' + esc([dataConc(r) ? 'Concluído em ' + fmtDate(dataConc(r)) : '', laudoDe(laudoKey(r)) && laudoDe(laudoKey(r)).data ? 'Laudo de ' + fmtDate(laudoDe(laudoKey(r)).data) : ''].filter(Boolean).join(' · ')) + '</span></div><div style="font-size:17px;font-weight:700;margin-top:2px">' + esc(r.sl ? r.sl.tag || 'Sem TAG' : 'Sem silo') + ' <span class="small mute" style="font-weight:500">' + esc(modelo(r)) + '</span></div><div class="small mute">' + esc([r.uni, r.i && r.i.inspetor].filter(Boolean).join(' · ')) + '</div><div class="row" style="gap:6px;margin-top:6px"><span class="pill ' + r.st.c + '">' + r.st.t + '</span>' + (r.an.k ? '<span class="pill ' + r.an.c + '">' + r.an.t + '</span>' : '') + (r.st.k === 'pen' ? prioPill(r.pr) : '') + '</div></div>' + '<div class="stack" style="gap:2px;align-items:center">' + (r.i && r.i.status === 'finalizada' ? pdfBtn(r) : '') + (laudoDe(laudoKey(r)) ? laudoBtn(r) : '') + '</div></div>';
-  const cols = [['pen', 'Pendente'], ['vis', 'Vistoriado'], ['and', 'Em andamento'], ['con', 'Concluído']];
-  const quadro = '<div class="board">' + cols.map(([k, t]) => { const l = vis.filter(r => r.st.k === k); return '<div class="bcol"><div class="bh"><b>' + t + '</b><span class="pill p4">' + l.length + '</span></div>' + (l.map(cardR).join('') || '<p class="small mute" style="margin:6px 4px">Nada aqui.</p>') + '</div>'; }).join('') + '</div>';
+  hExp = { vis, modelo };
   const lista = '<div class="tblw card"><table class="tbl thome"><thead><tr>' + HCOLS.map(([k, t]) => '<th><button class="thsort" data-act="hsort" data-k="' + k + '" aria-sort="' + (hSort.k === k ? (hSort.d < 0 ? 'descending' : 'ascending') : 'none') + '">' + t + '<span class="sa">' + (hSort.k === k ? (hSort.d < 0 ? '▼' : '▲') : '⇅') + '</span></button></th>').join('') + '<th>PDF</th>' + '</tr></thead><tbody>' + vis.map(tr).join('') + '</tbody></table></div><div class="mlist">' + vis.map(cardR).join('') + '</div>';
   app.innerHTML = '<div class="stack"><div class="row" style="align-items:flex-end"><div class="grow"><h1 style="margin:0">Inspeções de Silo</h1><p class="small mute" style="margin:2px 0 0">Os pendentes estão em ordem de prioridade (formato e idade do silo). Toque em um para começar. Perfil: ' + (isAdm() ? 'Administrador' : 'Usuário') + '</p></div></div>' +
     '<div class="kpis"' + (isAdm() ? ' style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"' : '') + '>' + kpi('Pendentes', nPen) + kpi('Vistoriados', nVis, nVis ? 'light-dark(#00796b,#4db6ac)' : '', 'inspeção opcional') + kpi('Em andamento', nAnd, nAnd ? 'var(--amber)' : '') + kpi('Concluídos', nCon, nCon ? 'var(--ok)' : '') + kpi('Análise pendente', nAg, nAg ? 'var(--c2)' : '') + (isAdm() ? kpi('Não liberados', nNao, nNao ? 'var(--c1)' : '') : '') + '</div>' +
@@ -1083,8 +1082,8 @@ async function renderHome() {
     sel('hPri', hPri, [['', 'Prioridade: todas'], ['1', 'Prioridade 1 (mais crítica)'], ['2', 'Prioridade 2'], ['3', 'Prioridade 3'], ['4', 'Prioridade 4'], ['5', 'Prioridade 5 (menos crítica)']]) +
     sel('hSt', hSt, [['', 'Status: todos'], ['pen', 'Pendente'], ['vis', 'Vistoriado'], ['and', 'Em andamento'], ['con', 'Concluído']]) +
     sel('hPar', hPar, [['', 'Análise: todas'], ['pend', 'Análise pendente'], ['lib', 'Liberado'], ['parc', 'Liberado com restrição'], ['nao', 'Não liberado']]) +
-    '<div class="seg" style="margin:0"><button data-act="hView" data-v="lista" aria-pressed="' + (hView === 'lista') + '">' + ic.list + 'Lista</button><button data-act="hView" data-v="quadro" aria-pressed="' + (hView === 'quadro') + '">' + ic.board + 'Quadro</button></div></div>' +
-    (rows.length ? (hView === 'quadro' ? quadro : lista) + '<p class="small mute" style="margin:0">' + vis.length + ' de ' + rows.length + ' silo(s)</p>' : '<div class="card empty">Nenhum silo cadastrado.</div>') + '</div>';
+    '<button class="btn" data-act="h-xlsx">' + ic.dl + 'Exportar Excel</button></div>' +
+    (rows.length ? lista + '<p class="small mute" style="margin:0">' + vis.length + ' de ' + rows.length + ' silo(s)</p>' : '<div class="card empty">Nenhum silo cadastrado.</div>') + '</div>';
 }
 
 function unidSel() {
@@ -1236,6 +1235,16 @@ function scFiltrados() {
   const rk = scRanking();
   if (scSort.k && SCSV[scSort.k]) { l.sort((a, b) => rk.get(a) - rk.get(b)); const pc = prioCtx(), f = c => SCSV[scSort.k](c, pc, rk), vazio = v => v === '' || v == null || (typeof v === 'number' && isNaN(v)); l.sort((a, b) => { const x = f(a), y = f(b); if (vazio(x) !== vazio(y)) return vazio(x) ? 1 : -1; return (x < y ? -1 : x > y ? 1 : 0) * scSort.d; }); }
   return { all, regDe, l, rk };
+}
+/* exporta a lista da tela de inspeções (filtros e ordem da tela) para .xlsx */
+function hExportar() {
+  if (!hExp) return; const { vis, modelo } = hExp, d = v => v ? fmtDate(v) : '';
+  const regDe = uni => { const u = unids().find(x => x.cod === String(codDe(uni))); return u ? u.reg || '' : ''; };
+  const cab = ['Nº', 'Código', 'Unidade', 'Regional', 'TAG', 'Modelo', 'Prioridade', 'Pontos', 'Status', 'Análise', 'Concluído em', 'Inspetor'];
+  const linhas = vis.map(r => [r.i ? r.i.num || '' : '', parseInt(codDe(r.uni)) || String(codDe(r.uni) || ''), String(r.uni || '').replace(/^\s*\d+\s*-\s*/, ''), regDe(r.uni), r.sl ? r.sl.tag || '' : '', modelo(r) === '-' ? '' : modelo(r), r.pr ? r.pr.t : '', r.pr ? r.pr.n : '', r.st.t, r.an.t === '—' ? '' : r.an.t, d(dataConc(r)), r.i ? r.i.inspetor || '' : '']);
+  const blob = xlsxBlob('Inspeções', [cab].concat(linhas));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'inspecoes-silos-' + new Date().toISOString().slice(0, 10) + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast(vis.length + ' linha(s) exportada(s)');
 }
 /* exporta a lista do cadastro (com os filtros aplicados) para .xlsx */
 function scExportar() {
@@ -1647,7 +1656,7 @@ document.addEventListener('click', async e => {
     case 'pick-silo': { if (soLeitura()) break; const c = el.dataset.id ? silosCad().find(x => x.id === el.dataset.id) : null; const n = c ? siloDoCad(c) : novoSilo(1); if (!c) { const cod = codDe(cur.unidade), mx = Math.max(0, ...silosCad().filter(x => x.cod === cod).map(x => parseInt(String(x.tag || '').replace(/\D/g, '')) || 0)); n.tagNum = String(mx + 1).padStart(4, '0'); n.tag = n.nome = 'SIP-' + n.tagNum; } cur.silos = [n]; save(); siloId = n.id; catId = null; render(); window.scrollTo(0, 0); break; }
     case 'troca-silo': cur.silos = []; save(); render(); break;
     case 'hsort': { const k = el.dataset.k; hSort = hSort.k !== k ? { k, d: -1 } : hSort.d < 0 ? { k, d: 1 } : { k: '', d: -1 }; renderHome(); break; }
-    case 'hView': hView = el.dataset.v; renderHome(); break;
+    case 'h-xlsx': hExportar(); break;
     case 'vist-set': { if (!isAdm()) break; const c = silosCad().find(x => x.id === el.dataset.k); if (c) { c.vist = el.dataset.v; S.updated = Date.now(); saveSettings(); const y = window.scrollY; render(); window.scrollTo(0, y); } break; }
     case 'laudo-add': { e.stopPropagation(); if (isAdm()) laudoForm(el.dataset.k); break; }
     case 'laudo-ver': { e.stopPropagation(); laudoVer(el.dataset.k); break; }
