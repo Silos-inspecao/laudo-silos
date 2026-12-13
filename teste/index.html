@@ -207,6 +207,7 @@ table.eap input,table.eap select{min-height:40px;padding:6px 8px;font-size:15px}
 .f input[type=date]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
 .lgD{display:none}:root[data-theme=dark] .lgD{display:inline}:root[data-theme=dark] .lgL{display:none}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lgD{display:inline}:root:not([data-theme=light]) .lgL{display:none}}
 .thsort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;white-space:nowrap}.thsort:hover{color:var(--brand)}.thsort:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}.thsort .sa{font-size:10px;opacity:.55}.thsort[aria-sort=descending] .sa,.thsort[aria-sort=ascending] .sa{opacity:1;color:var(--brand)}
+.tcad{font-size:13px}.tcad .thsort{white-space:normal;text-align:left;line-height:1.15}.tcad .thsort .sa{white-space:nowrap}.tcad th{white-space:normal;line-height:1.15;padding:9px 7px;font-size:10.5px;vertical-align:bottom}.tcad td{padding:8px 7px;white-space:normal}.tcad td:nth-child(1),.tcad td:nth-child(4),.tcad td:last-child{white-space:nowrap}@media(max-width:1100px){.tcad th:nth-child(3),.tcad td:nth-child(3),.tcad th:nth-child(9),.tcad td:nth-child(9){display:none}}@media(max-width:900px){.tcad th:nth-child(6),.tcad td:nth-child(6),.tcad th:nth-child(8),.tcad td:nth-child(8),.tcad th:nth-child(11),.tcad td:nth-child(11){display:none}}@media(max-width:600px){.tcad th:nth-child(5),.tcad td:nth-child(5),.tcad th:nth-child(7),.tcad td:nth-child(7),.tcad th:nth-child(10),.tcad td:nth-child(10){display:none}.tcad td,.tcad th{padding:7px 5px}}
 .thome th{padding:10px 8px}.thome td{padding:10px 8px}.thome .thsort{line-height:1.15;text-align:left}.thome{font-size:13.5px}.ldcel{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.pdfpair{display:inline-flex;align-items:center;gap:0;white-space:nowrap}@media(max-width:1040px){.thome th:nth-child(2),.thome td:nth-child(2),.thome th:nth-child(5),.thome td:nth-child(5){display:none}}
 .msel{border:1px solid var(--line,#ccd);border-radius:10px;background:var(--card,#fff)}
 .msel>summary{cursor:pointer;padding:11px 12px;list-style:none;font-weight:600}
@@ -1214,18 +1215,67 @@ function vSilCad() {
     inp('scFabO', 'Fabricante (se Outro)', f.fabOutro, 'Nome do fabricante') + inp('scAno', 'Ano de fabricação', f.ano, 'Ex.: 2015', 1) +
     inp('scDiam', 'Diâmetro (m)', f.diam, 'Ex.: 11,40', 1) + inp('scAneis', 'Nº de anéis', f.aneis, 'Ex.: 14', 1) + inp('scAlt', 'Altura do corpo (m)', f.altura, '', 1) + inp('scMov', 'Movimentação anual (t)', f.mov, '', 1) + '<label class="f"><span>Vistoriado</span><select id="scVist"><option value=""' + (ehVist(f) ? '' : ' selected') + '>Não</option><option value="Sim"' + (ehVist(f) ? ' selected' : '') + '>Sim</option></select></label>' + inp('scRef', 'Reforma (ano)', f.reforma, 'Ex.: 2025. Se já foi feita, conta no lugar do ano de fabricação', 1) + '</div>' +
     '<div class="row"><button class="btn pri" data-act="sc-save">Salvar</button><button class="btn" data-act="sc-cancel">Cancelar</button>' + (f.id ? '<span class="grow"></span><button class="btn warn" data-act="sc-del" data-id="' + esc(f.id) + '">' + ic.trash + 'Excluir</button>' : '') + '</div></section>' : '';
-  app.innerHTML = '<div class="stack"><div class="row"><div class="grow"><h1 style="margin:0">Cadastro de silos</h1><p class="small mute" style="margin:2px 0 0">Base usada para preencher a ficha e montar a lista de pendentes. O que for alterado aqui já vale para as próximas inspeções.</p></div><button class="btn pri" data-act="sc-add">' + ic.plus + 'Incluir silo</button></div>' + form +
+  app.innerHTML = '<div class="stack"><div class="row"><div class="grow"><h1 style="margin:0">Cadastro de silos</h1><p class="small mute" style="margin:2px 0 0">Base usada para preencher a ficha e montar a lista de pendentes. O que for alterado aqui já vale para as próximas inspeções.</p></div><button class="btn" data-act="sc-xlsx">' + ic.dl + 'Exportar Excel</button><button class="btn pri" data-act="sc-add">' + ic.plus + 'Incluir silo</button></div>' + form +
     '<div class="filt"><label class="srch">' + ic.search + '<input type="search" id="scQ" value="' + esc(scQ) + '" placeholder="Código, unidade, TAG, modelo ou fabricante"></label><select id="scReg" class="fsel"><option value="">Regional: todas</option>' + REGS().map(r => '<option' + (r === scReg ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select></div><div id="scList"></div></div>';
   scListRender(); if (f) setTimeout(() => { const i = $(f.id ? '#scCap' : '#scCod'); i && i.focus(); }, 50);
 }
-function scListRender() {
-  const box = $('#scList'); if (!box) return;
+let scSort = { k: '', d: -1 };
+const SCCOLS = [['cod', 'Cód.'], ['uni', 'Unidade'], ['tu', 'Tipo unid.'], ['tag', 'TAG'], ['mod', 'Modelo'], ['cap', 'Cap. (t)'], ['fab', 'Fabricante'], ['ano', 'Ano fab.'], ['mov', 'Mov. anual'], ['vist', 'Vistoriado'], ['ref', 'Reforma'], ['pri', 'Prioridade']];
+const scNum = v => { let t = String(v == null ? '' : v).trim(); t = /,/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t; return t === '' ? '' : isFinite(+t) ? +t : t.toLowerCase(); };
+const SCSV = { cod: c => parseInt(c.cod) || 0, uni: c => String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, '').toLowerCase(), tu: c => String(c.tipoUnid || '').toLowerCase(), tag: c => String(c.tag || '').toLowerCase(), mod: c => String(c.modelo || window.formaDe(c) || '').toLowerCase(), cap: c => scNum(c.cap), fab: c => String(fabTxt(c) || '').toLowerCase(), ano: c => scNum(c.ano), mov: c => scNum(c.mov), vist: c => ehVist(c) ? 1 : 0, ref: c => scNum(c.reforma), pri: (c, pc) => (prio(c, pc) || {}).n };
+function scFiltrados() {
   const regDe = cod => { const u = unids().find(x => x.cod === String(cod)); return u ? u.reg || '' : ''; };
   const all = silosCad().slice().sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0) || String(a.tag).localeCompare(String(b.tag)));
   const q = scQ.trim().toLowerCase();
   const l = all.filter(c => (!scReg || regDe(c.cod) === scReg) && (!q || [c.cod, unDoCod(c.cod), c.tag, c.modelo, fabTxt(c), c.tipoUnid].join(' ').toLowerCase().includes(q)));
+  if (scSort.k && SCSV[scSort.k]) { const pc = prioCtx(), f = c => SCSV[scSort.k](c, pc), vazio = v => v === '' || v == null || (typeof v === 'number' && isNaN(v)); l.sort((a, b) => { const x = f(a), y = f(b); if (vazio(x) !== vazio(y)) return vazio(x) ? 1 : -1; return (x < y ? -1 : x > y ? 1 : 0) * scSort.d; }); }
+  return { all, regDe, l };
+}
+/* exporta a lista do cadastro (com os filtros aplicados) para .xlsx */
+function scExportar() {
+  const { l, regDe } = scFiltrados(), pctx = prioCtx(), num = v => { let t = String(v == null ? '' : v).trim(); t = /,/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t; return t !== '' && isFinite(+t) && !/^0\d/.test(t) ? +t : String(v == null ? '' : v); };
+  const cab = ['Cód.', 'Unidade', 'Regional', 'Tipo unid.', 'TAG', 'Modelo', 'Formato', 'Cap. (t)', 'Fabricante', 'Ano fab.', 'Reforma', 'Mov. anual (t)', 'Vistoriado', 'Diâmetro (m)', 'Nº de anéis', 'Altura (m)', 'Prioridade', 'Pontos'];
+  const linhas = l.map(c => { const p = prio(c, pctx) || {}; return [num(c.cod), String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, ''), regDe(c.cod), c.tipoUnid || '', c.tag || '', c.modelo || window.formaDe(c), window.formaDe(c), num(c.cap), fabTxt(c), num(c.ano), num(c.reforma), num(c.mov), ehVist(c) ? 'Sim' : 'Não', num(c.diam), num(c.aneis), num(c.altura), p.t || '', p.n == null ? '' : p.n]; });
+  const blob = xlsxBlob('Cadastro de silos', [cab].concat(linhas));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cadastro-silos-' + new Date().toISOString().slice(0, 10) + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast(l.length + ' silo(s) exportado(s)');
+}
+/* gerador mínimo de .xlsx (zip sem compressão), sem biblioteca externa */
+function xlsxBlob(nomeAba, rows) {
+  const X = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const larg = rows[0].map((_, j) => Math.min(40, Math.max(8, ...rows.map(r => String(r[j] == null ? '' : r[j]).length + 2))));
+  const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' + larg.map((w, j) => '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>' +
+    rows.map((r, i) => '<row r="' + (i + 1) + '">' + r.map((v, j) => { const ref = col(j) + (i + 1), st = i === 0 ? ' s="1"' : ''; if (v === '' || v == null) return i === 0 ? '<c r="' + ref + '"' + st + '/>' : ''; return typeof v === 'number' ? '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>' : '<c r="' + ref + '" t="inlineStr"' + st + '><is><t xml:space="preserve">' + X(v) + '</t></is></c>'; }).join('') + '</row>').join('') +
+    '</sheetData><autoFilter ref="A1:' + col(rows[0].length - 1) + rows.length + '"/></worksheet>';
+  const files = {
+    '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+    '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="' + X(nomeAba).slice(0, 31) + '" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+    'xl/worksheets/sheet1.xml': sheet,
+    'xl/styles.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1B5E20"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'
+  };
+  const enc = new TextEncoder(), crcT = xlsxBlob.t || (xlsxBlob.t = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
+  const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const parts = [], cen = []; let off = 0;
+  const h = (n, v) => { const a = new Uint8Array(n); const d = new DataView(a.buffer); v.forEach(([o, x, s]) => s === 4 ? d.setUint32(o, x, true) : d.setUint16(o, x, true)); return a; };
+  Object.keys(files).forEach(nm => {
+    const nb = enc.encode(nm), db = enc.encode(files[nm]), c = crc(db);
+    const lh = h(30, [[0, 0x04034b50, 4], [4, 20], [6, 0x0800], [8, 0], [14, c, 4], [18, db.length, 4], [22, db.length, 4], [26, nb.length]]);
+    parts.push(lh, nb, db);
+    cen.push(h(46, [[0, 0x02014b50, 4], [4, 20], [6, 20], [8, 0x0800], [10, 0], [16, c, 4], [20, db.length, 4], [24, db.length, 4], [28, nb.length], [42, off, 4]]), nb);
+    off += 30 + nb.length + db.length;
+  });
+  const cl = cen.reduce((a, b) => a + b.length, 0), n = Object.keys(files).length;
+  const end = h(22, [[0, 0x06054b50, 4], [8, n], [10, n], [12, cl, 4], [16, off, 4]]);
+  return new Blob(parts.concat(cen, [end]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function scListRender() {
+  const box = $('#scList'); if (!box) return;
+  const { all, l } = scFiltrados();
   const td = v => '<td>' + (v ? esc(v) : '<span class="mute">—</span>') + '</td>', pctx = prioCtx();
-  box.innerHTML = '<p class="small mute" style="margin:0 0 8px">' + l.length + ' de ' + all.length + ' silos. Toque em uma linha para editar.</p><div class="card" style="padding:0;overflow-x:auto"><table class="tbl"><thead><tr><th>Cód.</th><th>Unidade</th><th>Tipo unid.</th><th>TAG</th><th>Modelo</th><th>Cap. (t)</th><th>Fabricante</th><th>Ano fab.</th><th>Mov. anual</th><th>Vistoriado</th><th>Reforma</th><th>Prioridade</th></tr></thead><tbody>' +
+  box.innerHTML = '<p class="small mute" style="margin:0 0 8px">' + l.length + ' de ' + all.length + ' silos. Toque em uma linha para editar.</p><div class="card" style="padding:0;overflow-x:auto"><table class="tbl tcad"><thead><tr>' + SCCOLS.map(([k, t]) => '<th><button class="thsort" data-act="scsort" data-k="' + k + '" aria-sort="' + (scSort.k === k ? (scSort.d < 0 ? 'descending' : 'ascending') : 'none') + '">' + t + '<span class="sa">' + (scSort.k === k ? (scSort.d < 0 ? '▼' : '▲') : '⇅') + '</span></button></th>').join('') + '</tr></thead><tbody>' +
     l.map(c => '<tr data-act="sc-edit" data-id="' + esc(c.id) + '" style="cursor:pointer"><td><b>' + esc(c.cod) + '</b></td>' + td(String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, '')) + td(c.tipoUnid) + '<td><b>' + esc(c.tag || '—') + '</b></td>' + td(c.modelo || window.formaDe(c)) + td(c.cap) + td(fabTxt(c)) + td(c.ano) + td(c.mov) + td(c.vist) + td(c.reforma) + '<td>' + prioPill(prio(c, pctx)) + '</td></tr>').join('') + '</tbody></table></div>';
 }
 function vUnid() {
@@ -1551,6 +1601,8 @@ document.addEventListener('click', async e => {
     case 'menu-close': $('#menu') && $('#menu').remove(); break;
     case 'menu-cfg': $('#menu') && $('#menu').remove(); if (!$('#cfg')) renderCfg(); break;
     case 'nav': $('#menu') && $('#menu').remove(); tela = el.dataset.to; unEdit = null; render(); window.scrollTo(0, 0); break;
+    case 'scsort': { const k = el.dataset.k; scSort = scSort.k !== k ? { k, d: -1 } : scSort.d < 0 ? { k, d: 1 } : { k: '', d: -1 }; scListRender(); break; }
+    case 'sc-xlsx': scExportar(); break;
     case 'sc-add': scEdit = { cod: '', tag: '', modelo: '', tipoUnid: '' }; vSilCad(); window.scrollTo(0, 0); break;
     case 'sc-edit': { const c = silosCad().find(x => x.id === el.dataset.id); if (c) { scEdit = Object.assign({}, c); vSilCad(); window.scrollTo(0, 0); } break; }
     case 'sc-cancel': scEdit = null; vSilCad(); break;
