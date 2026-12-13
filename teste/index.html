@@ -136,7 +136,7 @@ details.area[open] .where{background:var(--card)}
 .pdfb{color:#c62828}.pdfb .i{width:26px;height:26px}
 a.btn{text-decoration:none;color:inherit}a.btn.pri{color:var(--brandInk)}.laudob{color:#1565c0}.laudob .i,.upb .i{width:26px;height:26px}.upb{color:var(--mute)}.thome th.thic{font-size:11.5px;line-height:1.15;text-align:center;white-space:nowrap;padding-left:4px;padding-right:4px}
 .mlist{display:none;flex-direction:column;gap:10px}
-@media(max-width:820px){.tblw{display:none}.mlist{display:flex}}
+@media(max-width:880px){.tblw{display:none}.mlist{display:flex}}
 .board{display:grid;grid-template-columns:repeat(3,minmax(260px,1fr));gap:12px;overflow-x:auto}
 .bcol{background:light-dark(#e6eae5,#141b17);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
 .bh{display:flex;justify-content:space-between;align-items:center;padding:2px 4px}
@@ -207,7 +207,7 @@ table.eap input,table.eap select{min-height:40px;padding:6px 8px;font-size:15px}
 .f input[type=date]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
 .lgD{display:none}:root[data-theme=dark] .lgD{display:inline}:root[data-theme=dark] .lgL{display:none}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lgD{display:inline}:root:not([data-theme=light]) .lgL{display:none}}
 .thsort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;white-space:nowrap}.thsort:hover{color:var(--brand)}.thsort:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}.thsort .sa{font-size:10px;opacity:.55}.thsort[aria-sort=descending] .sa,.thsort[aria-sort=ascending] .sa{opacity:1;color:var(--brand)}
-.thome th{padding:10px 6px}.thome td{padding:10px 6px}.thome{font-size:13.5px}.ldcel{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}@media(max-width:1180px){.thome th:nth-child(2),.thome td:nth-child(2),.thome th:nth-child(5),.thome td:nth-child(5){display:none}}@media(max-width:940px){.thome th:nth-child(9),.thome td:nth-child(9){display:none}}
+.thome th{padding:10px 6px}.thome td{padding:10px 6px}.thome{font-size:13.5px}.ldcel{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}@media(max-width:1260px){.thome th:nth-child(2),.thome td:nth-child(2),.thome th:nth-child(5),.thome td:nth-child(5){display:none}}@media(max-width:1060px){.thome th:nth-child(9),.thome td:nth-child(9){display:none}}@media(max-width:920px){.thome{font-size:12.5px}.thome th,.thome td{padding:9px 4px}}
 .msel{border:1px solid var(--line,#ccd);border-radius:10px;background:var(--card,#fff)}
 .msel>summary{cursor:pointer;padding:11px 12px;list-style:none;font-weight:600}
 .msel>summary::after{content:'▾';float:right;opacity:.6}
@@ -1386,7 +1386,7 @@ function micClick(btn) {
 }
 
 /* ---------- ações ---------- */
-async function openInsp(id) { const i = await store.get('insp', id); if (!i || !podeVer(i)) return; cur = i; (cur.silos || []).forEach(s => Object.values(s.pontos || {}).forEach(p => { if (p.s === 'at') p.s = 'me'; })); siloId = null; store.put('kv', id, 'last'); render(); window.scrollTo(0, 0); uploadPending(cur); }
+async function openInsp(id) { const i = await store.get('insp', id); if (!i || !podeVer(i)) return; cur = i; if (cur.status !== 'finalizada' && ME && !isAdm()) { let m = false; if (!cur.inspetor) { cur.inspetor = ME.nome || S.inspetor || ''; m = true; } if (!cur.email) { cur.email = ME.email; m = true; } if (!cur.autor) { cur.autor = ME.email; m = true; } if (m) save(); } (cur.silos || []).forEach(s => Object.values(s.pontos || {}).forEach(p => { if (p.s === 'at') p.s = 'me'; })); siloId = null; store.put('kv', id, 'last'); render(); window.scrollTo(0, 0); uploadPending(cur); }
 async function genPdf(btn, silos) {
   const out = $('#pdfOut'); btn.disabled = true; out.innerHTML = '<p class="mute">Montando o relatório…</p>';
   try {
@@ -1398,6 +1398,11 @@ async function genPdf(btn, silos) {
     $('#pdfOpen').href = URL.createObjectURL(blob); if (!DL) $('[data-act=pdf-save]').classList.add('hide');
   } catch (e) { console.error(e); out.innerHTML = '<p class="note">Não foi possível gerar o PDF.</p>'; }
   btn.disabled = false;
+}
+async function criarInspCad(c, semDono) {
+  const i = novaInsp(); const un = unids().find(u => u.cod === c.cod); i.unidade = un ? unNome(un) : c.cod; if (un && un.reg) i.regional = un.reg; i.silos = [siloDoCad(c)];
+  if (semDono) { i.autor = ''; i.inspetor = ''; i.email = ''; i.origem = 'laudo'; }
+  await store.put('insp', i); pushRemote(i); return i;
 }
 /* ---------- laudo técnico anexado (por silo do cadastro) ---------- */
 const laudoKey = r => r.c ? r.c.id : '';
@@ -1427,7 +1432,11 @@ function laudoForm(k) {
         Object.assign(novo, { fid, nome: arq.name, tipo: arq.type || 'application/pdf', aid: '' });
         if (ASSETS && navigator.onLine) { $('#ldMsg').style.color = 'inherit'; $('#ldMsg').textContent = 'Enviando o arquivo…'; try { novo.aid = (await ASSETS.upload(arq)).id; } catch (er) { novo.aid = ''; } }
       }
-      S.laudos = S.laudos || {}; S.laudos[k] = novo; S.updated = Date.now(); saveSettings(); el.remove(); renderHome();
+      S.laudos = S.laudos || {}; S.laudos[k] = novo; S.updated = Date.now(); saveSettings();
+      let criou = null; const cc = silosCad().find(x => x.id === k);
+      if (cc && !(await store.all('insp')).some(i => !i.deleted && i.kind === 'insp2' && (i.silos || []).some(sl => ehDoCad(i, sl, cc)))) criou = await criarInspCad(cc, true);
+      el.remove(); renderHome();
+      if (criou) { setTimeout(async () => { const i2 = await store.get('insp', criou.id); toast('Laudo salvo. Inspeção ' + ((i2 && i2.num) || '') + ' criada para este silo.', 4000); }, 1200); return; }
       toast(novo.aid || !ASSETS ? 'Laudo salvo.' : 'Laudo salvo. O arquivo será enviado quando houver internet.', 3500);
     }
   });
@@ -1480,7 +1489,7 @@ document.addEventListener('click', async e => {
   switch (a) {
     case 'new-insp': { const i = novaInsp(); await store.put('insp', i); pushRemote(i); openInsp(i.id); break; }
     case 'open': openInsp(el.dataset.id); break;
-    case 'start-cad': { const c = silosCad().find(x => x.id === el.dataset.id); if (!c) break; const i = novaInsp(); const un = unids().find(u => u.cod === c.cod); i.unidade = un ? unNome(un) : c.cod; if (un && un.reg) i.regional = un.reg; i.silos = [siloDoCad(c)]; await store.put('insp', i); pushRemote(i); await openInsp(i.id); break; }
+    case 'start-cad': { const c = silosCad().find(x => x.id === el.dataset.id); if (!c) break; const i = await criarInspCad(c); await openInsp(i.id); break; }
     case 'open-silo': tela = 'insp'; await openInsp(el.dataset.id); siloId = el.dataset.sid; catId = null; render(); window.scrollTo(0, 0); break;
     case 'par': if (!isAdm() || !s) break; s.parecer = s.parecer === el.dataset.v ? '' : el.dataset.v; s.parecerPor = ME.nome || ME.email; s.parecerEm = todayISO(); save(); { const y = window.scrollY; render(); window.scrollTo(0, y); } break;
     case 'menu': openMenu(); break;
