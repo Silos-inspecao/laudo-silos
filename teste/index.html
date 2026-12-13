@@ -1072,7 +1072,8 @@ function pickSilo() {
 function vInsp() {
   const sti = stInsp(cur);
   const banner = cur.status === 'finalizada' ? '<div class="note" style="margin:0"><b>' + sti.t + '.</b> ' + (isAdm() ? 'Abra o silo para registrar a análise da manutenção.' : 'O levantamento foi enviado para a manutenção e não pode mais ser alterado.') + (cur.finalizadoEm ? ' Finalizado em ' + fmtDate(cur.finalizadoEm) + '.' : '') + '</div>' : '';
-  app.innerHTML = '<div class="stack">' + banner + '<div class="card stack"><div class="g2">' +
+  const admBox = isAdm() ? '<div class="card row" style="border-color:var(--c1);border-style:dashed;gap:10px;align-items:center;padding:10px 14px"><div class="grow"><b class="small" style="color:var(--c1)">Só manutenção</b><div class="small mute">Iniciou por engano? Reinicie: a inspeção é apagada e o silo volta para Pendente.</div></div><button class="btn sm warn" data-act="reset-insp">' + ic.trash + 'Reiniciar inspeção</button></div>' : '';
+  app.innerHTML = '<div class="stack">' + admBox + banner + '<div class="card stack"><div class="g2">' +
     unidSel() + '</div>' + (window.tipoUnidDe(codDe(cur.unidade)) ? '<p class="small mute" style="margin:0">Tipo da unidade: <b>' + esc(window.tipoUnidDe(codDe(cur.unidade))) + '</b></p>' : '') +
     '<label class="f"><span>Data *</span><input type="date" data-b="data" value="' + esc(cur.data) + '" required></label>' +
     '<label class="f"><span>Nome completo *</span><input type="text" data-b="inspetor" value="' + esc(cur.inspetor) + '" placeholder="Seu nome completo" autocomplete="name" required></label>' +
@@ -1453,6 +1454,15 @@ document.addEventListener('click', async e => {
       saveSettings(); unEdit = null; vUnid(); toast('Unidade salva.'); break;
     }
     case 'un-del': { const u = unids().find(x => x.id === el.dataset.id); if (u && await confirmBox('Excluir a unidade ' + unNome(u) + ' do cadastro? As inspeções já feitas não mudam.', 'Excluir')) { S.unidades = unids().filter(x => x !== u); saveSettings(); unListRender(); toast('Unidade excluída.'); } break; }
+    case 'reset-insp': {
+      if (!isAdm() || !cur) break;
+      const tags = (cur.silos || []).map(x => x.tag).filter(Boolean).join(', ') || 'o silo';
+      if (!(await confirmBox('Reiniciar a inspeção ' + (cur.num || '') + '? Ela será apagada, com todas as fotos, e ' + tags + ' volta para Pendente. Isso não pode ser desfeito.', 'Reiniciar'))) break;
+      const id = cur.id, refs = allRefs(cur); clearTimeout(saveT); pending.delete(id);
+      await store.del('insp', id); for (const r of refs) await store.del('photos', r.id);
+      if (RC) RC.doc(id).set({ kind: 'insp2', id, deleted: true, updated: Date.now() }).catch(() => {});
+      cur = null; siloId = null; catId = null; tela = 'insp'; await store.put('kv', '', 'last'); render(); window.scrollTo(0, 0); toast('Inspeção reiniciada. O silo voltou para Pendente.'); break;
+    }
     case 'del-insp': { e.stopPropagation(); if (await confirmBox('Excluir esta inspeção e as fotos dela deste aparelho?', 'Excluir')) { const i = await store.get('insp', el.dataset.id); await store.del('insp', el.dataset.id); if (i) for (const r of allRefs(i)) store.del('photos', r.id); if (RC) { pending.delete(el.dataset.id); RC.doc(el.dataset.id).set({ kind: 'insp2', id: el.dataset.id, deleted: true, updated: Date.now() }).catch(() => {}); } renderHome(); } break; }
     case 'pick-silo': { if (soLeitura()) break; const c = el.dataset.id ? silosCad().find(x => x.id === el.dataset.id) : null; const n = c ? siloDoCad(c) : novoSilo(1); if (!c) { const cod = codDe(cur.unidade), mx = Math.max(0, ...silosCad().filter(x => x.cod === cod).map(x => parseInt(String(x.tag || '').replace(/\D/g, '')) || 0)); n.tagNum = String(mx + 1).padStart(4, '0'); n.tag = n.nome = 'SIP-' + n.tagNum; } cur.silos = [n]; save(); siloId = n.id; catId = null; render(); window.scrollTo(0, 0); break; }
     case 'troca-silo': cur.silos = []; save(); render(); break;
