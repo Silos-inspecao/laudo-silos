@@ -207,7 +207,7 @@ table.eap input,table.eap select{min-height:40px;padding:6px 8px;font-size:15px}
 .f input[type=date]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
 .lgD{display:none}:root[data-theme=dark] .lgD{display:inline}:root[data-theme=dark] .lgL{display:none}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lgD{display:inline}:root:not([data-theme=light]) .lgL{display:none}}
 .thsort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;white-space:nowrap}.thsort:hover{color:var(--brand)}.thsort:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}.thsort .sa{font-size:10px;opacity:.55}.thsort[aria-sort=descending] .sa,.thsort[aria-sort=ascending] .sa{opacity:1;color:var(--brand)}
-.tcad{font-size:13px}.tcad .thsort{white-space:normal;text-align:left;line-height:1.15}.tcad .thsort .sa{white-space:nowrap}.tcad th{white-space:normal;line-height:1.15;padding:9px 7px;font-size:10.5px;vertical-align:bottom}.tcad td{padding:8px 7px;white-space:normal}.tcad td:nth-child(1),.tcad td:nth-child(4),.tcad td:last-child{white-space:nowrap}@media(max-width:1100px){.tcad th:nth-child(3),.tcad td:nth-child(3),.tcad th:nth-child(9),.tcad td:nth-child(9){display:none}}@media(max-width:900px){.tcad th:nth-child(6),.tcad td:nth-child(6),.tcad th:nth-child(8),.tcad td:nth-child(8),.tcad th:nth-child(11),.tcad td:nth-child(11){display:none}}@media(max-width:600px){.tcad th:nth-child(5),.tcad td:nth-child(5),.tcad th:nth-child(7),.tcad td:nth-child(7),.tcad th:nth-child(10),.tcad td:nth-child(10){display:none}.tcad td,.tcad th{padding:7px 5px}}
+.tcad{font-size:13px}.tcad .thsort{white-space:normal;text-align:left;line-height:1.15}.tcad .thsort .sa{white-space:nowrap}.tcad th{white-space:normal;line-height:1.15;padding:9px 7px;font-size:10.5px;vertical-align:bottom}.tcad td{padding:8px 7px;white-space:normal}.tcad td:nth-child(1),.tcad td:nth-child(2),.tcad td:nth-child(5),.tcad td:last-child{white-space:nowrap}.tcad td.rk{font-weight:700;color:var(--mute)}@media(max-width:1100px){.tcad th:nth-child(4),.tcad td:nth-child(4),.tcad th:nth-child(10),.tcad td:nth-child(10){display:none}}@media(max-width:900px){.tcad th:nth-child(7),.tcad td:nth-child(7),.tcad th:nth-child(9),.tcad td:nth-child(9),.tcad th:nth-child(12),.tcad td:nth-child(12){display:none}}@media(max-width:600px){.tcad th:nth-child(6),.tcad td:nth-child(6),.tcad th:nth-child(8),.tcad td:nth-child(8),.tcad th:nth-child(11),.tcad td:nth-child(11){display:none}.tcad td,.tcad th{padding:7px 4px}.tcad{font-size:12px}.tcad .pill{padding:2px 7px}.tcad .thsort[aria-sort=none] .sa{display:none}.tcad th{font-size:9.5px}}
 .thome th{padding:10px 8px}.thome td{padding:10px 8px}.thome .thsort{line-height:1.15;text-align:left}.thome{font-size:13.5px}.ldcel{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.pdfpair{display:inline-flex;align-items:center;gap:0;white-space:nowrap}@media(max-width:1040px){.thome th:nth-child(2),.thome td:nth-child(2),.thome th:nth-child(5),.thome td:nth-child(5){display:none}}
 .msel{border:1px solid var(--line,#ccd);border-radius:10px;background:var(--card,#fff)}
 .msel>summary{cursor:pointer;padding:11px 12px;list-style:none;font-weight:600}
@@ -1029,14 +1029,14 @@ const RO_EDIT = /^(pick-silo|troca-silo|add-silo|del-silo|fic|st|add-photo|del-p
 let stReg = '';
 let hReg = '', hUni = '';
 let hq = '', hSt = '', hPar = '', hView = 'lista';
-/* prioridade (0 a 100): idade até 50 (o mais antigo da base 50, o mais novo 0) + formato até 25 (elevado 25; plano e melita 12,5) + vistoriado até 25 (não vistoriado 25, vistoriado 0) */
+/* prioridade (0 a 100): formato até 50 (elevado 50; plano e melita 20) + idade até 30 (o mais antigo da base 30, o mais novo 0) + não vistoriado 20 (vistoriado 0) */
 function prioCtx() { const anos = silosCad().map(anoRef).filter(Boolean); return { min: anos.length ? Math.min(...anos) : 0, max: anos.length ? Math.max(...anos) : 0 }; }
 function prio(c, ctx) {
   if (!c) return null; ctx = ctx || prioCtx();
-  const pf = window.formaDe(c) === 'Elevado' ? 25 : 12.5, a = anoRef(c);
-  const pi = a ? 50 * (ctx.max - a) / Math.max(1, ctx.max - ctx.min) : 25;
-  const n = Math.round(pi + pf + (ehVist(c) ? 0 : 25));
-  const f = n >= 80 ? 1 : n >= 75 ? 2 : n >= 70 ? 3 : n >= 60 ? 4 : 5;
+  const pf = window.formaDe(c) === 'Elevado' ? 50 : 20, a = anoRef(c);
+  const pi = a ? 30 * (ctx.max - a) / Math.max(1, ctx.max - ctx.min) : 15;
+  const n = Math.round(pf + pi + (ehVist(c) ? 0 : 20));
+  const f = n >= 82 ? 1 : n >= 76 ? 2 : n >= 70 ? 3 : n >= 60 ? 4 : 5;
   return { n, k: String(f), t: 'P' + f, cor: PRI_COR[f], idade: a ? new Date().getFullYear() - a : null };
 }
 const PRI_COR = { 1: '#b71c1c', 2: '#d35400', 3: '#b87800', 4: '#2e7d9a', 5: '#1b7a43' };
@@ -1215,27 +1215,35 @@ function vSilCad() {
     inp('scFabO', 'Fabricante (se Outro)', f.fabOutro, 'Nome do fabricante') + inp('scAno', 'Ano de fabricação', f.ano, 'Ex.: 2015', 1) +
     inp('scDiam', 'Diâmetro (m)', f.diam, 'Ex.: 11,40', 1) + inp('scAneis', 'Nº de anéis', f.aneis, 'Ex.: 14', 1) + inp('scAlt', 'Altura do corpo (m)', f.altura, '', 1) + inp('scMov', 'Movimentação anual (t)', f.mov, '', 1) + '<label class="f"><span>Vistoriado</span><select id="scVist"><option value=""' + (ehVist(f) ? '' : ' selected') + '>Não</option><option value="Sim"' + (ehVist(f) ? ' selected' : '') + '>Sim</option></select></label>' + inp('scRef', 'Reforma (ano)', f.reforma, 'Ex.: 2025. Se já foi feita, conta no lugar do ano de fabricação', 1) + '</div>' +
     '<div class="row"><button class="btn pri" data-act="sc-save">Salvar</button><button class="btn" data-act="sc-cancel">Cancelar</button>' + (f.id ? '<span class="grow"></span><button class="btn warn" data-act="sc-del" data-id="' + esc(f.id) + '">' + ic.trash + 'Excluir</button>' : '') + '</div></section>' : '';
-  app.innerHTML = '<div class="stack"><div class="row"><div class="grow"><h1 style="margin:0">Cadastro de silos</h1><p class="small mute" style="margin:2px 0 0">Base usada para preencher a ficha e montar a lista de pendentes. O que for alterado aqui já vale para as próximas inspeções.</p></div><button class="btn" data-act="sc-xlsx">' + ic.dl + 'Exportar Excel</button><button class="btn pri" data-act="sc-add">' + ic.plus + 'Incluir silo</button></div>' + form +
+  app.innerHTML = '<div class="stack"><div class="row"><div class="grow" style="flex:1 1 280px"><h1 style="margin:0">Cadastro de silos</h1><p class="small mute" style="margin:2px 0 0">Base usada para preencher a ficha e montar a lista de pendentes. O que for alterado aqui já vale para as próximas inspeções.</p></div><button class="btn" data-act="sc-xlsx">' + ic.dl + 'Exportar Excel</button><button class="btn pri" data-act="sc-add">' + ic.plus + 'Incluir silo</button></div>' + form +
     '<div class="filt"><label class="srch">' + ic.search + '<input type="search" id="scQ" value="' + esc(scQ) + '" placeholder="Código, unidade, TAG, modelo ou fabricante"></label><select id="scReg" class="fsel"><option value="">Regional: todas</option>' + REGS().map(r => '<option' + (r === scReg ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select></div><div id="scList"></div></div>';
   scListRender(); if (f) setTimeout(() => { const i = $(f.id ? '#scCap' : '#scCod'); i && i.focus(); }, 50);
 }
-let scSort = { k: '', d: -1 };
-const SCCOLS = [['cod', 'Cód.'], ['uni', 'Unidade'], ['tu', 'Tipo unid.'], ['tag', 'TAG'], ['mod', 'Modelo'], ['cap', 'Cap. (t)'], ['fab', 'Fabricante'], ['ano', 'Ano fab.'], ['mov', 'Mov. anual'], ['vist', 'Vistoriado'], ['ref', 'Reforma'], ['pri', 'Prioridade']];
+let scSort = { k: 'rk', d: 1 };
+/* ranking: pontos da prioridade (maior primeiro); empate: maior capacidade (sem capacidade por último); depois código e TAG */
+function scRanking(pc) {
+  pc = pc || prioCtx(); const cap = c => { const v = scNum(c.cap); return typeof v === 'number' ? v : -1; };
+  const l = silosCad().map(c => ({ c, n: (prio(c, pc) || {}).n || 0, cap: cap(c) }));
+  l.sort((a, b) => b.n - a.n || b.cap - a.cap || (parseInt(a.c.cod) || 0) - (parseInt(b.c.cod) || 0) || String(a.c.tag).localeCompare(String(b.c.tag)));
+  const m = new Map(); l.forEach((x, i) => m.set(x.c, i + 1)); return m;
+}
+const SCCOLS = [['rk', 'Rank'], ['cod', 'Cód.'], ['uni', 'Unidade'], ['tu', 'Tipo unid.'], ['tag', 'TAG'], ['mod', 'Modelo'], ['cap', 'Cap. (t)'], ['fab', 'Fabricante'], ['ano', 'Ano fab.'], ['mov', 'Mov. anual'], ['vist', 'Vistoriado'], ['ref', 'Reforma'], ['pri', 'Prioridade']];
 const scNum = v => { let t = String(v == null ? '' : v).trim(); t = /,/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t; return t === '' ? '' : isFinite(+t) ? +t : t.toLowerCase(); };
-const SCSV = { cod: c => parseInt(c.cod) || 0, uni: c => String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, '').toLowerCase(), tu: c => String(c.tipoUnid || '').toLowerCase(), tag: c => String(c.tag || '').toLowerCase(), mod: c => String(c.modelo || window.formaDe(c) || '').toLowerCase(), cap: c => scNum(c.cap), fab: c => String(fabTxt(c) || '').toLowerCase(), ano: c => scNum(c.ano), mov: c => scNum(c.mov), vist: c => ehVist(c) ? 1 : 0, ref: c => scNum(c.reforma), pri: (c, pc) => (prio(c, pc) || {}).n };
+const SCSV = { rk: (c, pc, rk) => rk.get(c), cod: c => parseInt(c.cod) || 0, uni: c => String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, '').toLowerCase(), tu: c => String(c.tipoUnid || '').toLowerCase(), tag: c => String(c.tag || '').toLowerCase(), mod: c => String(c.modelo || window.formaDe(c) || '').toLowerCase(), cap: c => scNum(c.cap), fab: c => String(fabTxt(c) || '').toLowerCase(), ano: c => scNum(c.ano), mov: c => scNum(c.mov), vist: c => ehVist(c) ? 1 : 0, ref: c => scNum(c.reforma), pri: (c, pc) => (prio(c, pc) || {}).n };
 function scFiltrados() {
   const regDe = cod => { const u = unids().find(x => x.cod === String(cod)); return u ? u.reg || '' : ''; };
   const all = silosCad().slice().sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0) || String(a.tag).localeCompare(String(b.tag)));
   const q = scQ.trim().toLowerCase();
   const l = all.filter(c => (!scReg || regDe(c.cod) === scReg) && (!q || [c.cod, unDoCod(c.cod), c.tag, c.modelo, fabTxt(c), c.tipoUnid].join(' ').toLowerCase().includes(q)));
-  if (scSort.k && SCSV[scSort.k]) { const pc = prioCtx(), f = c => SCSV[scSort.k](c, pc), vazio = v => v === '' || v == null || (typeof v === 'number' && isNaN(v)); l.sort((a, b) => { const x = f(a), y = f(b); if (vazio(x) !== vazio(y)) return vazio(x) ? 1 : -1; return (x < y ? -1 : x > y ? 1 : 0) * scSort.d; }); }
-  return { all, regDe, l };
+  const rk = scRanking();
+  if (scSort.k && SCSV[scSort.k]) { l.sort((a, b) => rk.get(a) - rk.get(b)); const pc = prioCtx(), f = c => SCSV[scSort.k](c, pc, rk), vazio = v => v === '' || v == null || (typeof v === 'number' && isNaN(v)); l.sort((a, b) => { const x = f(a), y = f(b); if (vazio(x) !== vazio(y)) return vazio(x) ? 1 : -1; return (x < y ? -1 : x > y ? 1 : 0) * scSort.d; }); }
+  return { all, regDe, l, rk };
 }
 /* exporta a lista do cadastro (com os filtros aplicados) para .xlsx */
 function scExportar() {
-  const { l, regDe } = scFiltrados(), pctx = prioCtx(), num = v => { let t = String(v == null ? '' : v).trim(); t = /,/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t; return t !== '' && isFinite(+t) && !/^0\d/.test(t) ? +t : String(v == null ? '' : v); };
-  const cab = ['Cód.', 'Unidade', 'Regional', 'Tipo unid.', 'TAG', 'Modelo', 'Formato', 'Cap. (t)', 'Fabricante', 'Ano fab.', 'Reforma', 'Mov. anual (t)', 'Vistoriado', 'Diâmetro (m)', 'Nº de anéis', 'Altura (m)', 'Prioridade', 'Pontos'];
-  const linhas = l.map(c => { const p = prio(c, pctx) || {}; return [num(c.cod), String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, ''), regDe(c.cod), c.tipoUnid || '', c.tag || '', c.modelo || window.formaDe(c), window.formaDe(c), num(c.cap), fabTxt(c), num(c.ano), num(c.reforma), num(c.mov), ehVist(c) ? 'Sim' : 'Não', num(c.diam), num(c.aneis), num(c.altura), p.t || '', p.n == null ? '' : p.n]; });
+  const { l, regDe, rk } = scFiltrados(), pctx = prioCtx(), num = v => { let t = String(v == null ? '' : v).trim(); t = /,/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t; return t !== '' && isFinite(+t) && !/^0\d/.test(t) ? +t : String(v == null ? '' : v); };
+  const cab = ['Ranking', 'Cód.', 'Unidade', 'Regional', 'Tipo unid.', 'TAG', 'Modelo', 'Formato', 'Cap. (t)', 'Fabricante', 'Ano fab.', 'Reforma', 'Mov. anual (t)', 'Vistoriado', 'Diâmetro (m)', 'Nº de anéis', 'Altura (m)', 'Prioridade', 'Pontos'];
+  const linhas = l.map(c => { const p = prio(c, pctx) || {}; return [rk.get(c), num(c.cod), String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, ''), regDe(c.cod), c.tipoUnid || '', c.tag || '', c.modelo || window.formaDe(c), window.formaDe(c), num(c.cap), fabTxt(c), num(c.ano), num(c.reforma), num(c.mov), ehVist(c) ? 'Sim' : 'Não', num(c.diam), num(c.aneis), num(c.altura), p.t || '', p.n == null ? '' : p.n]; });
   const blob = xlsxBlob('Cadastro de silos', [cab].concat(linhas));
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cadastro-silos-' + new Date().toISOString().slice(0, 10) + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   toast(l.length + ' silo(s) exportado(s)');
@@ -1273,10 +1281,10 @@ function xlsxBlob(nomeAba, rows) {
 }
 function scListRender() {
   const box = $('#scList'); if (!box) return;
-  const { all, l } = scFiltrados();
+  const { all, l, rk } = scFiltrados();
   const td = v => '<td>' + (v ? esc(v) : '<span class="mute">—</span>') + '</td>', pctx = prioCtx();
   box.innerHTML = '<p class="small mute" style="margin:0 0 8px">' + l.length + ' de ' + all.length + ' silos. Toque em uma linha para editar.</p><div class="card" style="padding:0;overflow-x:auto"><table class="tbl tcad"><thead><tr>' + SCCOLS.map(([k, t]) => '<th><button class="thsort" data-act="scsort" data-k="' + k + '" aria-sort="' + (scSort.k === k ? (scSort.d < 0 ? 'descending' : 'ascending') : 'none') + '">' + t + '<span class="sa">' + (scSort.k === k ? (scSort.d < 0 ? '▼' : '▲') : '⇅') + '</span></button></th>').join('') + '</tr></thead><tbody>' +
-    l.map(c => '<tr data-act="sc-edit" data-id="' + esc(c.id) + '" style="cursor:pointer"><td><b>' + esc(c.cod) + '</b></td>' + td(String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, '')) + td(c.tipoUnid) + '<td><b>' + esc(c.tag || '—') + '</b></td>' + td(c.modelo || window.formaDe(c)) + td(c.cap) + td(fabTxt(c)) + td(c.ano) + td(c.mov) + td(c.vist) + td(c.reforma) + '<td>' + prioPill(prio(c, pctx)) + '</td></tr>').join('') + '</tbody></table></div>';
+    l.map(c => '<tr data-act="sc-edit" data-id="' + esc(c.id) + '" style="cursor:pointer"><td class="rk">' + rk.get(c) + 'º</td><td><b>' + esc(c.cod) + '</b></td>' + td(String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, '')) + td(c.tipoUnid) + '<td><b>' + esc(c.tag || '—') + '</b></td>' + td(c.modelo || window.formaDe(c)) + td(c.cap) + td(fabTxt(c)) + td(c.ano) + td(c.mov) + td(c.vist) + td(c.reforma) + '<td>' + prioPill(prio(c, pctx)) + '</td></tr>').join('') + '</tbody></table></div>';
 }
 function vUnid() {
   const f = unEdit;
@@ -1381,7 +1389,7 @@ async function vStats() {
     (fabs.length ? '<div class="stack" style="gap:8px">' + fabs.map(([f, n, t]) => '<div><div class="row" style="justify-content:space-between;gap:8px"><span class="small">' + esc(f) + '</span><b class="small">' + t + '</b></div><div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)">' + segF.map(s => n[s[0]] ? '<i style="width:' + (100 * n[s[0]] / mxF) + '%;background:' + s[1] + '" title="' + s[2] + ': ' + n[s[0]] + '"></i>' : '').join('') + '</div></div>').join('') + '</div>' : '<p class="mute small" style="margin:0">Nenhum silo concluído ainda.</p>') + '</section>';
   const pc = prioCtx(), top10 = cadTodos.filter(c => stCad(c) === 'pen' && !ehVist(c)).map(c => ({ c, p: prio(c, pc) })).sort((a, b) => b.p.n - a.p.n || (parseInt(a.c.cod) || 0) - (parseInt(b.c.cod) || 0)).slice(0, 10);
   const nAlta = cadTodos.filter(c => stCad(c) === 'pen' && !ehVist(c) && prio(c, pc).k === '1').length;
-  const crit10 = '<section class="card stack"><div class="row" style="justify-content:space-between;align-items:flex-end;gap:10px"><div><h2 style="margin:0">10 silos mais críticos ainda pendentes</h2><p class="small mute" style="margin:2px 0 0">A prioridade vai de 0 a 100 pontos: idade até 50 (o mais antigo da base 50, o mais novo 0), formato até 25 (elevado 25; plano e melita 12,5) e vistoriado até 25 (não vistoriado 25; vistoriado 0). Faixas: P1 80 ou mais, P2 75 a 79, P3 70 a 74, P4 60 a 69, P5 abaixo de 60. Vai de P1 (mais crítico) a P5 (menos crítico).</p></div><div class="kpi" style="min-width:150px"><span>Pendentes de prioridade 1</span><b style="color:var(--c1)">' + nAlta + '</b></div></div>' +
+  const crit10 = '<section class="card stack"><div class="row" style="justify-content:space-between;align-items:flex-end;gap:10px"><div><h2 style="margin:0">10 silos mais críticos ainda pendentes</h2><p class="small mute" style="margin:2px 0 0">A prioridade vai de 0 a 100 pontos: formato até 50 (elevado 50; plano e melita 20), idade até 30 (o mais antigo da base 30, o mais novo 0) e não vistoriado 20 (vistoriado 0). Faixas: P1 82 ou mais, P2 76 a 81, P3 70 a 75, P4 60 a 69, P5 abaixo de 60. Vai de P1 (mais crítico) a P5 (menos crítico).</p></div><div class="kpi" style="min-width:150px"><span>Pendentes de prioridade 1</span><b style="color:var(--c1)">' + nAlta + '</b></div></div>' +
     (top10.length ? '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>#</th><th>Unidade</th><th>Regional</th><th>TAG</th><th>Modelo</th><th>Ano fab.</th><th>Idade</th><th>Prioridade</th></tr></thead><tbody>' + top10.map(({ c, p }, k) => '<tr><td><b>' + (k + 1) + 'º</b></td><td>' + esc(unDoCod(c.cod)) + '</td><td>' + esc(regDe(c.cod) || '—') + '</td><td><b>' + esc(c.tag) + '</b></td><td>' + esc(c.modelo || window.formaDe(c)) + '</td><td>' + esc(c.ano || '—') + '</td><td>' + (p.idade != null ? p.idade + ' anos' : '—') + '</td><td>' + prioPill(p) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="mute small" style="margin:0">Nenhum silo pendente.</p>') + '</section>';
   const graficos = crit10 + '<div class="g2" style="align-items:start">' + rosca + grLinha + '</div><div class="g2" style="align-items:start">' + tempo + fabG + '</div>' + barrasIt;
   app.innerHTML = '<div class="stack"><h1 style="margin:0">Estatísticas</h1><p class="small mute" style="margin:0">Levantamentos salvos neste aparelho.</p>' +
