@@ -1140,6 +1140,7 @@ const ST_IC = {
   ur: '<path d="M12 2.5L22.5 21h-21z"/><path d="M12 9.5v5" class="k"/><circle cx="12" cy="17.6" r="1.2" class="d"/>',
   na: '<circle cx="12" cy="12" r="10"/><path d="M7.5 12h9" class="k"/>'
 };
+const semSit = s => window.pontosDoSilo(s).flatMap(sec => sec.itens.filter(it => !it.foto && !NE((s.pontos[it.id] || {}).s)).map(it => ({ sec: sec.sec, it })));
 function vCat() {
   const s = curSilo(), i = cur.silos.indexOf(s), b0 = 'silos.' + i, all = window.pontosDoSilo(s), ci = all.findIndex(x => x.sec === catId), sec = all[ci];
   if (!sec) { catId = null; return vSilo(); }
@@ -1153,7 +1154,7 @@ function vCat() {
         '<div class="row"><button class="btn" data-act="add-photo" data-kind="cam" data-pt="' + it.id + '">' + ic.cam + 'Tirar foto</button><button class="btn" data-act="add-photo" data-kind="gal" data-pt="' + it.id + '">' + ic.img + 'Galeria</button>' + ((it.foto || !window.claude) ? '' : '<button class="btn sm aiBtn" data-act="ai" data-pt="' + it.id + '">' + ic.spark + 'Organizar o texto</button>') + '</div>' +
         '' + '</div>';
     }).join('') +
-    '<div class="row"><button class="btn" data-act="cat-back">' + ic.back + 'Voltar</button><span class="grow"></span>' + (nxt ? '<button class="btn pri" data-act="cat" data-id="' + esc(nxt.sec) + '">' + esc(nxt.sec) + ic.next + '</button>' : '<button class="btn pri" data-act="cat-back">Concluir</button>') + '</div></div>';
+    '<div class="row"><button class="btn" data-act="cat-back">' + ic.back + 'Voltar</button><span class="grow"></span>' + (nxt ? '<button class="btn pri" data-act="cat-go" data-id="' + esc(nxt.sec) + '">' + esc(nxt.sec) + ic.next + '</button>' : '<button class="btn pri" data-act="cat-go" data-id="">Concluir</button>') + '</div></div>';
 }
 /* ---------- cadastro de silos ---------- */
 let scEdit = null, scQ = '', scReg = '';
@@ -1407,7 +1408,7 @@ document.addEventListener('click', async e => {
     case 'menu': openMenu(); break;
     case 'sair': $('#menu') && $('#menu').remove(); if (await confirmBox('Sair do app? Os levantamentos continuam salvos neste aparelho.', 'Sair')) sair(); break;
     case 'homeF': homeF = el.dataset.v; renderHome(); break;
-    case 'finalizar': { const falta = faltando(cur); if (falta.length) { await confirmBox('Para finalizar, preencha: ' + falta.join(', ') + '.', 'Entendi'); break; } const semPonto = cur.silos.filter(x => !resumoSilo(x).feitos).map(x => x.nome); if (!(await confirmBox((semPonto.length ? 'Atenção: ' + semPonto.join(', ') + ' ainda sem nenhum ponto verificado. ' : '') + 'Finalizar o levantamento e enviar para a manutenção avaliar? Depois disso você não poderá mais alterar.', 'Finalizar'))) break; cur.status = 'finalizada'; cur.finalizadoEm = todayISO(); syncCad(cur); siloId = null; catId = null; save(); render(); window.scrollTo(0, 0); toast('Levantamento finalizado.'); break; }
+    case 'finalizar': { const falta = faltando(cur); if (falta.length) { await confirmBox('Para finalizar, preencha: ' + falta.join(', ') + '.', 'Entendi'); break; } const pend = cur.silos.flatMap(x => semSit(x)); if (pend.length) { const secs = [...new Set(pend.map(x => x.sec))]; await confirmBox('Ainda falta marcar a situação de ' + pend.length + ' ponto(s): ' + pend.map(x => x.it.t).join('; ') + '. Complete ' + secs.join(', ') + ' para poder finalizar.', 'Entendi'); break; } if (!(await confirmBox('Finalizar o levantamento e enviar para a manutenção avaliar? Depois disso você não poderá mais alterar.', 'Finalizar'))) break; cur.status = 'finalizada'; cur.finalizadoEm = todayISO(); syncCad(cur); siloId = null; catId = null; save(); render(); window.scrollTo(0, 0); toast('Levantamento finalizado.'); break; }
     case 'reabrir': if (!isAdm()) break; if (await confirmBox('Reabrir este levantamento para o usuário voltar a editar?', 'Reabrir')) { cur.status = 'aberta'; save(); render(); } break;
     case 'us-add': usEdit = { email: '', nome: '', papel: 'usuario' }; vUsers(); window.scrollTo(0, 0); break;
     case 'us-edit': { const u = users().find(x => x.id === el.dataset.id); if (u) { usEdit = Object.assign({}, u); vUsers(); window.scrollTo(0, 0); } break; }
@@ -1460,6 +1461,15 @@ document.addEventListener('click', async e => {
     case 'add-silo': { const n = novoSilo(cur.silos.length + 1); cur.silos.push(n); save(); siloId = n.id; catId = null; render(); window.scrollTo(0, 0); break; }
     case 'silo': siloId = el.dataset.id; catId = null; render(); window.scrollTo(0, 0); break;
     case 'cat': catId = el.dataset.id; render(); window.scrollTo(0, 0); break;
+    case 'cat-go': {
+      const s = curSilo(), f = s && cur.status !== 'finalizada' ? semSit(s).filter(x => x.sec === catId) : [];
+      if (f.length) {
+        f.forEach(x => { const c = $('#pt-' + x.it.id); if (c) { c.style.borderColor = 'var(--c1)'; c.style.borderWidth = '2px'; } });
+        const c0 = $('#pt-' + f[0].it.id); if (c0) c0.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        toast(f.length === 1 ? 'Marque a situação de "' + f[0].it.t + '" para continuar.' : 'Marque a situação dos ' + f.length + ' pontos em vermelho para continuar.', 3500); break;
+      }
+      catId = el.dataset.id || null; render(); window.scrollTo(0, 0); break;
+    }
     case 'cat-back': catId = null; render(); window.scrollTo(0, 0); break;
     case 'fic': s[el.dataset.k] = el.dataset.v; save(); { const y = window.scrollY; render(); window.scrollTo(0, y); } break;
     case 'back': siloId = null; catId = null; render(); window.scrollTo(0, 0); break;
