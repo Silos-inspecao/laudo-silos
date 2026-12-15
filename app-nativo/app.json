@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Inspeção de Silos",
+    "slug": "inspecao-silos",
+    "scheme": "inspecaosilos",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "br.com.cocamar.inspecaosilos",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#166C47",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O app usa suas fotos para anexar às inspeções.",
+          "cameraPermission": "O app usa a câmera para fotografar os pontos da inspeção."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#166C47" }
+      ]
+    ]
+  }
+}
