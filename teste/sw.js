@@ -1,7 +1,7 @@
 /* Service worker do Levantamento de Silos: deixa o app abrir sem internet.
    Página: tenta a rede primeiro (para pegar a versão nova) e usa a cópia guardada se estiver sem internet.
    Banco (Supabase) e fotos online não passam por aqui. */
-const CACHE = 'silos-teste-1797360834';
+const CACHE = 'silos-teste-1797361031';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -10,8 +10,11 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
-  const u = new URL(r.url); if (u.origin !== location.origin || !u.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
-  if (r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('/index.html')) {
+  const u = new URL(r.url), base = new URL(self.registration.scope).pathname;
+  if (u.origin !== location.origin || !u.pathname.startsWith(base)) return;
+  const resto = u.pathname.slice(base.length);
+  if (resto.includes('/')) return; // subpastas (ex.: /teste/) têm o próprio app
+  if (resto === '' || resto === 'index.html') {
     e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); } return res; })
       .catch(() => caches.match('./index.html').then(x => x || caches.match('./'))));
     return;
