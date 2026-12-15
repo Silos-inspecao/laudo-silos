@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="theme-color" content="#166c47">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Silos Teste">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>[TESTE] Levantamento de Silos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -736,6 +741,25 @@ let RC = null, ASSETS = null, DICT = null, SAMPLE = null, DL = null;
 const SB_URL = 'https://bmqxvphngtrjjzvhlshq.supabase.co', SB_KEY = 'sb_publishable_yPzLSjKlFpxFxmVmbiiSsA_Q3puXC-k';
 const SB_RO = true; // true no ambiente de teste: lê o banco oficial, mas nunca grava nele
 const LAUDO_ON = false; // anexar laudo técnico: guardado para a próxima etapa
+const PWA_ON = true; // o build liga ao publicar no GitHub: app instalável e funcionando sem internet
+let instPrompt = null;
+const appInstalado = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+if (PWA_ON && 'serviceWorker' in navigator && !(window.claude && window.claude.use)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instPrompt = e; });
+  window.addEventListener('appinstalled', () => { instPrompt = null; try { toast('App instalado. Ele já aparece na tela inicial.', 4000); } catch (er) {} });
+}
+async function instalarApp() {
+  if (instPrompt) { const e = instPrompt; instPrompt = null; try { e.prompt(); await e.userChoice; } catch (er) {} return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /android/i.test(navigator.userAgent);
+  const passos = ios ? ['Abra este endereço no <b>Safari</b>.', 'Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).', 'Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.']
+    : android ? ['Abra este endereço no <b>Chrome</b>.', 'Toque no menu <b>⋮</b> no canto de cima.', 'Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>) e confirme.']
+    : ['Abra este endereço no <b>Chrome</b> ou no <b>Edge</b>.', 'Clique no ícone de instalar, no fim da barra de endereço (um monitor com uma seta).', 'Clique em <b>Instalar</b>.'];
+  const el = document.createElement('div'); el.className = 'sheet';
+  el.innerHTML = '<div class="in" style="max-width:440px"><div class="hd"><b class="grow" style="font-size:18px">Instalar o app</b><button class="ib" data-x="1" aria-label="Fechar">' + ic.x + '</button></div><div class="bd stack"><ol style="margin:0;padding-left:20px;line-height:1.6">' + passos.map(x => '<li>' + x + '</li>').join('') + '</ol><p class="small mute" style="margin:0">Depois de instalado, o app abre pelo ícone na tela inicial, em tela cheia, e funciona mesmo sem internet. O que for feito sem internet é enviado quando a conexão voltar.</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-x="1">Entendi</button></div></div></div>';
+  el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); });
+  document.body.appendChild(el);
+}
 const SB_ON = !!(SB_URL && SB_KEY) && !(window.claude && window.claude.use);
 const SB_LOCAL = ['inspetor', 'formacao', 'regional'];
 let SB_COD = '', sbDesde = 0, sbPrim = true;
@@ -1490,7 +1514,7 @@ function openMenu() {
   const it = (to, icon, t) => '<button class="mi" data-act="nav" data-to="' + to + '" aria-current="' + (tela === to ? 'page' : 'false') + '">' + icon + '<span>' + t + '</span></button>';
   el.innerHTML = '<nav class="pane" aria-label="Menu"><div class="mh">' + (LOGO0 ? '<img src="' + esc(LOGO0) + '" alt="" style="height:30px;max-width:140px;object-fit:contain;background:#fff;border-radius:6px;padding:3px">' : '') + '<button class="ib" data-act="menu-close" aria-label="Fechar menu">' + ic.x + '</button></div>' +
     '<div class="small mute" style="padding:0 8px 8px">' + esc(ME ? (ME.nome ? ME.nome + ' · ' : '') + (ME.papel === 'admin' ? 'Administrador' : 'Usuário') : '') + '<br>' + esc(ME ? ME.email : '') + '</div>' +
-    it('insp', ic.doc, 'Inspeção') + (isAdm() ? it('stats', ic.chart, 'Estatísticas') + it('silcad', ic.silo, 'Cadastro de silos') + it('unid', ic.build, 'Cadastro de unidades') + it('users', ic.users, 'Usuários') : '') + '<button class="mi" data-act="menu-cfg">' + '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Configurações</span></button><span class="grow"></span><button class="mi" data-act="sair">' + ic.out + '<span>Sair</span></button></nav>';
+    it('insp', ic.doc, 'Inspeção') + (isAdm() ? it('stats', ic.chart, 'Estatísticas') + it('silcad', ic.silo, 'Cadastro de silos') + it('unid', ic.build, 'Cadastro de unidades') + it('users', ic.users, 'Usuários') : '') + (PWA_ON && !appInstalado() ? '<button class="mi" data-act="pwa-inst">' + ic.dl + '<span>Instalar app</span></button>' : '') + '<button class="mi" data-act="menu-cfg">' + '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Configurações</span></button><span class="grow"></span><button class="mi" data-act="sair">' + ic.out + '<span>Sair</span></button></nav>';
   el.addEventListener('click', e => { if (e.target === el) el.remove(); });
   document.body.appendChild(el);
 }
@@ -1826,6 +1850,7 @@ document.addEventListener('click', async e => {
     }
     case 'us-del': { const u = users().find(x => x.id === el.dataset.id); if (u && u.id !== ME.id && await confirmBox('Excluir o usuário ' + u.email + '?', 'Excluir')) { S.usuarios = users().filter(x => x !== u); saveSettings(); vUsers(); toast('Usuário excluído.'); } break; }
     case 'menu-close': $('#menu') && $('#menu').remove(); break;
+    case 'pwa-inst': $('#menu') && $('#menu').remove(); instalarApp(); break;
     case 'menu-cfg': $('#menu') && $('#menu').remove(); if (!$('#cfg')) renderCfg(); break;
     case 'nav': $('#menu') && $('#menu').remove(); tela = el.dataset.to; unEdit = null; render(); window.scrollTo(0, 0); break;
     case 'scsort': { const k = el.dataset.k; scSort = scSort.k !== k ? { k, d: -1 } : scSort.d < 0 ? { k, d: 1 } : { k: '', d: -1 }; scListRender(); break; }
