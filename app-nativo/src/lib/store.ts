@@ -4,8 +4,8 @@ import * as Crypto from 'expo-crypto';
 import * as Network from 'expo-network';
 import { local } from './db';
 import { MODO_TESTE, RESET_EPOCH, SENHA0 } from './config';
-import { arquivoFoto } from './fotos';
-import { clone, novaInsp, syncCad, type Insp, type Settings, type SiloCad, type Usuario } from './model';
+import { apagarFoto, arquivoFoto } from './fotos';
+import { allRefs, clone, novaInsp, syncCad, type Insp, type Settings, type SiloCad, type Usuario } from './model';
 import { enviarFoto, gravarDoc, lerDocs, proximoNumero, SbErro, verificarCodigo } from './supabase';
 
 type Estado = {
@@ -86,12 +86,36 @@ export async function sair() { await local.set('sessao', ''); set({ me: null });
 /* ---------- settings ---------- */
 async function salvarSettings(S: Settings) {
   S.updated = Date.now(); set({ S }); await local.set('settings', S);
-  if (MODO_TESTE || !E.codigo) return;
-  const d: Record<string, unknown> = { ...clone(S), kind: 'settings2' }; SB_LOCAL.forEach(k => delete d[k]);
-  try { await gravarDoc(E.codigo, 'settings2', d); } catch { /* tenta de novo na próxima mudança */ }
+  if (MODO_TESTE) return;
+  pendentes.add('settings2'); void salvarPendentes(); agendarEnvio(); contarEnvio();
 }
 
+/** Muda os cadastros (silos, unidades, usuários, empresa) e grava. */
+export async function mudarCadastro(fn: (S: Settings) => void) {
+  const S = clone(E.S); fn(S); await salvarSettings(S);
+  if (E.me) { const me = (S.usuarios || []).find(u => u.id === E.me!.id); if (me) { set({ me }); if (me.email !== E.me.email) await local.set('sessao', me.email); } }
+}
+/** Campos de cada aparelho (nome e cargo padrão): ficam só no celular. */
+export async function mudarLocal(k: 'inspetor' | 'formacao', v: string) { const S = { ...E.S, [k]: v }; set({ S }); await local.set('settings', S); }
+
 /* ---------- inspeções ---------- */
+/** Apaga a inspeção e as fotos dela; o silo volta para Pendente. */
+export function excluirInspecao(id: string) {
+  const i = E.insps[id]; if (!i) return;
+  allRefs(i).forEach(r => apagarFoto(r.id));
+  gravar({ kind: 'insp2', id, deleted: true, updated: Date.now() } as unknown as Insp);
+}
+/** Restaura um backup do app web ou do app nativo. Devolve quantas inspeções voltaram. */
+export async function restaurarBackup(b: { insp: Insp[]; settings: Settings }) {
+  const agora = Date.now(); let n = 0;
+  for (const d of b.insp.filter(i => i && i.id && !i.deleted)) {
+    const loc = E.insps[d.id];
+    if (!loc || loc.deleted || (loc.updated || 0) <= (d.updated || 0)) { gravar({ ...d, updated: agora }); n++; }
+  }
+  await mudarCadastro(S => { (['silosCad', 'silosCadV', 'unidades', 'usuarios', 'regionais', 'laudos', 'empresa'] as const).forEach(k => { if (b.settings[k] !== undefined) (S as Record<string, unknown>)[k] = clone(b.settings[k]); }); });
+  return n;
+}
+
 export function iniciarInspecao(c: SiloCad): string {
   const i = novaInsp(E.S, E.me, c);
   gravar(i);
@@ -113,7 +137,7 @@ function gravar(i: Insp) {
 export function finalizar(id: string) {
   atualizar(id, i => {
     i.status = 'finalizada'; const d = new Date(); i.finalizadoEm = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    if (!MODO_TESTE) { const S = clone(E.S); if (syncCad(S, i)) void salvarSettings(S); }
+    const S = clone(E.S); if (syncCad(S, i)) void salvarSettings(S);
   });
 }
 function numerarLocal(i: Insp) {
@@ -157,8 +181,10 @@ async function enviarFotos() {
 }
 async function enviarDocs() {
   for (const id of [...pendentes]) {
-    const d = E.insps[id];
-    if (d) await gravarDoc(E.codigo, id, d);
+    if (id === 'settings2') {
+      const d: Record<string, unknown> = { ...clone(E.S), kind: 'settings2' }; SB_LOCAL.forEach(k => delete d[k]);
+      await gravarDoc(E.codigo, id, d);
+    } else { const d = E.insps[id]; if (d) await gravarDoc(E.codigo, id, d); }
     pendentes.delete(id); await salvarPendentes();
   }
 }

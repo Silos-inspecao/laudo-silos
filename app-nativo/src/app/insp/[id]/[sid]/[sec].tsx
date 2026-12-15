@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apagarFoto, fotoUri, pegarFotos } from '../../../../lib/fotos';
-import { ponto, semEvid, semSit, type FotoRef, type Ponto } from '../../../../lib/model';
+import { isAdm, ponto, semEvid, semSit, type FotoRef, type Ponto } from '../../../../lib/model';
 import { ESTADOS, normEst, pontosDoSilo, type Item } from '../../../../lib/roteiro';
 import { atualizar, useApp } from '../../../../lib/store';
 import { Botao, Status, T, cor } from '../../../../ui/kit';
@@ -13,7 +13,7 @@ import { Botao, Status, T, cor } from '../../../../ui/kit';
 export default function Local() {
   const { id, sid, sec } = useLocalSearchParams<{ id: string; sid: string; sec: string }>();
   const nomeSec = decodeURIComponent(sec);
-  const i = useApp(e => e.insps[id]);
+  const i = useApp(e => e.insps[id]), me = useApp(e => e.me);
   const s = i?.silos.find(x => x.id === sid);
   const [marcados, setMarcados] = useState<string[]>([]);
   const ins = useSafeAreaInsets();
@@ -21,7 +21,7 @@ export default function Local() {
   const posY = useRef<Record<string, number>>({});
   if (!i || !s) return <Text style={[T.p, { padding: 16 }]}>Silo não encontrado.</Text>;
 
-  const ro = i.status === 'finalizada';
+  const ro = i.status === 'finalizada' && !isAdm(me);
   const todas = pontosDoSilo(s), k = todas.findIndex(x => x.sec === nomeSec), secao = todas[k], prox = todas[k + 1];
   if (!secao) return <Text style={[T.p, { padding: 16 }]}>Local não encontrado.</Text>;
   const upPonto = (pt: string, fn: (p: ReturnType<typeof ponto>) => void) => atualizar(id, x => { const y = x.silos.find(z => z.id === sid); if (y) fn(ponto(y, pt)); });

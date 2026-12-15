@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, Alert, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MODO_TESTE } from '../lib/config';
 import { useApp } from '../lib/store';
@@ -73,5 +73,54 @@ const s = StyleSheet.create({
   inp: { borderWidth: 1, borderColor: cor.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, backgroundColor: '#fff', color: cor.txt },
   pill: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' },
   prog: { height: 8, backgroundColor: '#e1e6e2', borderRadius: 4, overflow: 'hidden' },
+  fundo: { flex: 1, backgroundColor: 'rgba(0,0,0,.4)', justifyContent: 'flex-end' },
+  folha: { backgroundColor: '#fff', borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, maxHeight: '75%' },
+  opc: { paddingVertical: 13, paddingHorizontal: 10, borderRadius: 10 },
+  kpi: { flexGrow: 1, flexBasis: '30%', minWidth: 100, backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: cor.line, padding: 10, gap: 2 },
   rodape: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, backgroundColor: cor.card, borderTopWidth: 1, borderColor: cor.line },
 });
+
+/** Lista de opções (como o <select> do site): mostra o valor e abre uma lista para escolher. */
+export function Seletor({ rotulo, valor, opcoes, onChange, busca, disabled, compacto }: { rotulo?: string; valor: string; opcoes: [string, string][]; onChange: (v: string) => void; busca?: boolean; disabled?: boolean; compacto?: boolean }) {
+  const [aberto, setAberto] = useState(false), [q, setQ] = useState('');
+  const atual = opcoes.find(o => o[0] === valor);
+  const l = q.trim() ? opcoes.filter(o => o[1].toLowerCase().includes(q.trim().toLowerCase())) : opcoes;
+  return (
+    <View style={{ gap: 4, flexGrow: compacto ? 1 : undefined, flexBasis: compacto ? '45%' : undefined }}>
+      {rotulo ? <Text style={s.rot}>{rotulo}</Text> : null}
+      <Pressable disabled={disabled} onPress={() => { setQ(''); setAberto(true); }} style={[s.inp, { flexDirection: 'row', alignItems: 'center', paddingVertical: compacto ? 8 : 11 }, disabled && { backgroundColor: '#f1f3f0' }]}>
+        <Text style={{ flex: 1, fontSize: compacto ? 14 : 16, color: disabled ? cor.mute : cor.txt }} numberOfLines={1}>{atual ? atual[1] : valor || 'Selecione'}</Text>
+        <Text style={{ color: cor.mute }}>▾</Text>
+      </Pressable>
+      <Modal visible={aberto} transparent animationType="fade" onRequestClose={() => setAberto(false)}>
+        <Pressable style={s.fundo} onPress={() => setAberto(false)}>
+          <Pressable style={s.folha} onPress={() => {}}>
+            {rotulo ? <Text style={[T.h2, { marginBottom: 6 }]}>{rotulo}</Text> : null}
+            {busca || opcoes.length > 12 ? <TextInput value={q} onChangeText={setQ} placeholder="Buscar" placeholderTextColor="#8a968f" style={[s.inp, { marginBottom: 6 }]} /> : null}
+            <FlatList data={l} keyExtractor={o => o[0] || '-'} keyboardShouldPersistTaps="handled" renderItem={({ item: o }) => (
+              <Pressable onPress={() => { setAberto(false); onChange(o[0]); }} style={({ pressed }) => [s.opc, o[0] === valor && { backgroundColor: '#e3f1ea' }, pressed && { opacity: 0.6 }]}>
+                <Text style={{ fontSize: 16, color: o[0] === valor ? cor.brand : cor.txt, fontWeight: o[0] === valor ? '700' : '400' }}>{o[1]}</Text>
+              </Pressable>
+            )} />
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+/** Janela de confirmação simples. */
+export const confirmar = (titulo: string, msg: string, ok: string, perigo?: boolean) => new Promise<boolean>(res => {
+  Alert.alert(titulo, msg, [{ text: 'Cancelar', style: 'cancel', onPress: () => res(false) }, { text: ok, style: perigo ? 'destructive' : 'default', onPress: () => res(true) }], { cancelable: true, onDismiss: () => res(false) });
+});
+
+/** Indicador (número grande com título), como os quadros do topo do site. */
+export function Kpi({ t, n, c, sub }: { t: string; n: string | number; c?: string; sub?: string }) {
+  return (
+    <View style={s.kpi}>
+      <Text style={{ fontSize: 12, color: cor.mute, fontWeight: '600' }}>{t}</Text>
+      <Text style={{ fontSize: 24, fontWeight: '800', color: c || cor.txt }}>{n}</Text>
+      {sub ? <Text style={{ fontSize: 11, color: cor.mute }}>{sub}</Text> : null}
+    </View>
+  );
+}

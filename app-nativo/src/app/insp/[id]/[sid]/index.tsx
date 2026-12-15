@@ -1,10 +1,13 @@
 /* Ficha do silo e os locais da inspeção. */
-import { Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { type Silo } from '../../../../lib/model';
-import { FORMA_D, normEst, OPC, pontosDoSilo, formaDe } from '../../../../lib/roteiro';
+import { salvarECompartilhar } from '../../../../lib/arquivos';
+import { fmtData, hojeISO, isAdm, type Silo } from '../../../../lib/model';
+import { gerarLaudoPDF } from '../../../../lib/pdf';
+import { FORMA_D, normEst, OPC, PARECER, pontosDoSilo, formaDe } from '../../../../lib/roteiro';
 import { atualizar, useApp } from '../../../../lib/store';
-import { Barra, Campo, Card, Status, T, Tela, cor } from '../../../../ui/kit';
+import { Barra, Botao, Campo, Card, confirmar, Status, T, Tela, cor } from '../../../../ui/kit';
 
 function Chips({ opcoes, valor, onChange, disabled }: { opcoes: string[]; valor: string; onChange: (v: string) => void; disabled?: boolean }) {
   return (
@@ -23,10 +26,22 @@ function Chips({ opcoes, valor, onChange, disabled }: { opcoes: string[]; valor:
 
 export default function SiloTela() {
   const { id, sid } = useLocalSearchParams<{ id: string; sid: string }>();
-  const i = useApp(e => e.insps[id]);
+  const i = useApp(e => e.insps[id]), S = useApp(e => e.S), me = useApp(e => e.me);
+  const [gerando, setGerando] = useState('');
   const s = i?.silos.find(x => x.id === sid);
   if (!i || !s) return <Tela><Text style={T.p}>Silo não encontrado.</Text></Tela>;
-  const ro = i.status === 'finalizada';
+  const adm = isAdm(me), fin = i.status === 'finalizada', ro = fin && !adm;
+  const idx = i.silos.indexOf(s), ant = i.silos[idx - 1], prox = i.silos[idx + 1];
+  const pdf = async () => {
+    setGerando('Montando o relatório…');
+    try {
+      const b = await gerarLaudoPDF(i, [s], S, setGerando);
+      const nome = ('Levantamento ' + s.nome + ' ' + (i.unidade || '') + ' ' + fmtData(i.data).replace(/\//g, '-')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
+      await salvarECompartilhar(nome, b);
+    } catch { Alert.alert('PDF', 'Não foi possível gerar o PDF.'); }
+    setGerando('');
+  };
+  const excluir = async () => { if (await confirmar('Excluir', 'Excluir ' + s.nome + ' desta inspeção?', 'Excluir', true)) { router.back(); atualizar(id, x => { x.silos = x.silos.filter(z => z.id !== sid); }); } };
   const up = (fn: (s: Silo) => void) => atualizar(id, x => { const y = x.silos.find(z => z.id === sid); if (y) fn(y); });
   const num = (k: 'diametro' | 'aneis' | 'altura' | 'capacidade', rot: string, ph = '') => (
     <View style={{ flex: 1, minWidth: 140 }}><Campo rotulo={rot} value={String(s[k] || '')} onChangeText={v => up(y => { y[k] = v; })} keyboardType="decimal-pad" placeholder={ph} editable={!ro} /></View>
@@ -38,6 +53,7 @@ export default function SiloTela() {
     <Tela>
       <Stack.Screen options={{ title: s.nome }} />
       <Status />
+      {!ro ? <Botao t="🗑 Excluir" tipo="perigo" onPress={() => void excluir()} style={{ alignSelf: 'flex-end', minHeight: 38 }} /> : null}
       <Card>
         <Text style={T.h2}>Ficha do silo</Text>
         {s.tagFixa ? <Campo rotulo="TAG" value={s.tag} editable={false} /> : (
@@ -85,6 +101,33 @@ export default function SiloTela() {
             </Pressable>
           );
         })}
+      </View>
+
+      {fin && adm ? (
+        <Card style={{ borderColor: cor.brand, borderWidth: 2 }}>
+          <Text style={T.h2}>Análise da manutenção</Text>
+          <Text style={T.mute}>Controle interno da manutenção. Não aparece no relatório nem para a unidade.</Text>
+          <View style={{ gap: 8 }}>
+            {PARECER.map(o => {
+              const on = s.parecer === o.k;
+              return (
+                <Pressable key={o.k} onPress={() => up(y => { y.parecer = y.parecer === o.k ? '' : o.k; y.parecerPor = me?.nome || me?.email || ''; y.parecerEm = hojeISO(); })} style={{ borderWidth: 2, borderColor: o.c, borderRadius: 12, padding: 12, backgroundColor: on ? o.c : '#fff' }}>
+                  <Text style={{ fontWeight: '800', fontSize: 16, color: on ? '#fff' : o.c }}>{o.k === 'lib' ? '✔ ' : o.k === 'parc' ? '⚠ ' : '✖ '}{o.t}</Text>
+                  <Text style={{ color: on ? '#fff' : cor.mute }}>{o.d}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={T.b}>Descrição breve</Text>
+          <TextInput value={s.parecerTxt || ''} onChangeText={v => up(y => { y.parecerTxt = v; })} multiline placeholder="O que a manutenção constatou e o que deve ser feito." placeholderTextColor="#8a968f" style={{ borderWidth: 1, borderColor: cor.line, borderRadius: 10, padding: 10, fontSize: 16, minHeight: 90, textAlignVertical: 'top', backgroundColor: '#fff' }} />
+          {s.parecerPor ? <Text style={T.mute}>Registrado por {s.parecerPor}{s.parecerEm ? ' em ' + fmtData(s.parecerEm) : ''}.</Text> : null}
+        </Card>
+      ) : null}
+
+      <Botao t={gerando || '📄 Gerar relatório deste silo'} tipo="pri" onPress={() => void pdf()} carregando={!!gerando} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {ant ? <Botao t={'‹ ' + ant.nome} onPress={() => router.replace(`/insp/${id}/${ant.id}`)} style={{ flex: 1 }} /> : <View style={{ flex: 1 }} />}
+        {prox ? <Botao t={prox.nome + ' ›'} tipo="pri" onPress={() => router.replace(`/insp/${id}/${prox.id}`)} style={{ flex: 1 }} /> : <Botao t="Concluir" tipo="pri" onPress={() => router.back()} style={{ flex: 1 }} />}
       </View>
     </Tela>
   );

@@ -8,7 +8,7 @@ export type Silo = {
   diametro: string; aneis: string; altura: string; capacidade: string; produto?: string;
   fab: string; fabOutro?: string; modelo?: string; tipoUnid?: string; ano?: string;
   tagPre: string; tagNum: string; tag: string; tagFixa?: boolean; cadId?: string;
-  pontos: Record<string, Ponto>; conclusao?: string; parecer?: string; parecerTxt?: string; anelLim?: string;
+  pontos: Record<string, Ponto>; conclusao?: string; parecer?: string; parecerTxt?: string; parecerPor?: string; parecerEm?: string; anelLim?: string;
   [k: string]: unknown;
 };
 export type Insp = {
@@ -21,7 +21,7 @@ export type Insp = {
 export type SiloCad = {
   id: string; cod: string; ord?: number; tag?: string; tipo?: string; modelo?: string; forma?: string;
   cap?: string; fab?: string; fabOutro?: string; ano?: string; reforma?: string; diam?: string; aneis?: string;
-  altura?: string; tipoUnid?: string; vist?: string; base?: string; fundo?: string;
+  altura?: string; tipoUnid?: string; vist?: string; base?: string; fundo?: string; mov?: string;
   [k: string]: unknown;
 };
 export type Unidade = { id: string; cod: string; nome: string; reg?: string };
@@ -65,7 +65,7 @@ export function novaInsp(S: Settings, me: Usuario | null, c: SiloCad): Insp {
   return {
     id: uid('i'), kind: 'insp2', created: Date.now(), updated: Date.now(), num: '', autor: me ? me.email : '', status: 'aberta',
     regional: (un && un.reg) || S.regional || '', unidade: un ? unNome(un) : c.cod, data: hojeISO(),
-    inspetor: (me && me.nome) || '', email: (me && me.email) || '', silos: [siloDoCad(c)], conclusao: '',
+    inspetor: (me && me.nome) || String(S.inspetor || ''), email: (me && me.email) || '', silos: [siloDoCad(c)], conclusao: '',
   };
 }
 export const ponto = (s: Silo, id: string): Ponto => (s.pontos[id] = Object.assign({ s: '', d: '', fotos: [], serv: '', qtd: '', unid: '' }, s.pontos[id]));
@@ -87,13 +87,28 @@ export function faltando(i: Insp) {
   (i.silos || []).forEach(sl => { if (!sl.tag) f.push('TAG do silo'); if (!sl.forma) f.push('formato do silo (' + (sl.tag || 'silo') + ')'); if (sl.fab === 'Outro' && !String(sl.fabOutro || '').trim()) f.push('nome do fabricante'); });
   return f;
 }
-export const stInsp = (i: Insp) => (i.status !== 'finalizada' ? { k: 'and', t: 'Em andamento', c: '#b87800' } : { k: 'con', t: 'Concluído', c: '#1b7a43' });
-export function anInfo(i: Insp | null, sl: Silo | null) {
-  if (!i || i.status !== 'finalizada') return null;
+export const stInsp = (i: Insp): Info => (i.status !== 'finalizada' ? { k: 'and', t: 'Em andamento', c: COR.pam } : { k: 'con', t: 'Concluído', c: COR.pok });
+export const COR = { p1: '#b71c1c', p2: '#d35400', p4: '#607d8b', pam: '#b87800', pok: '#1b7a43', pvis: '#00796b' };
+export type Info = { k: string; t: string; c: string };
+export function anInfo(i: Insp | null, sl: Silo | null): Info {
+  if (!i || i.status !== 'finalizada') return { k: '', t: '—', c: COR.p4 };
   const o = PARECER.find(x => x.k === (sl && sl.parecer));
-  if (o) return { t: o.t, c: o.c };
-  return sl && sl.parecerTxt ? { t: 'Análise em andamento', c: '#b87800' } : { t: 'Análise pendente', c: '#d35400' };
+  if (o) return { k: o.k, t: o.t, c: o.k === 'lib' ? COR.pok : o.k === 'parc' ? COR.pam : COR.p1 };
+  return sl && sl.parecerTxt ? { k: 'em', t: 'Análise em andamento', c: COR.pam } : { k: 'pend', t: 'Análise pendente', c: COR.p2 };
 }
+export const dataConc = (i: Insp | null) => (i && i.status === 'finalizada' ? i.finalizadoEm || i.data || '' : '');
+export const tipoSig = (c: SiloCad | null | undefined) => { const t = String((c && c.tipoUnid) || ''); return /transb/i.test(t) ? 'TRB' : /armaz/i.test(t) ? 'ARM' : ''; };
+export const tipoUnidDe = (S: Settings, cod: string) => { const c = (S.silosCad || []).find(x => x.cod === String(cod) && x.tipoUnid); return c ? String(c.tipoUnid) : ''; };
+export const unDoCod = (S: Settings, cod: string) => { const u = (S.unidades || []).find(x => x.cod === String(cod)); return u ? unNome(u) : String(cod); };
+export const regDe = (S: Settings, cod: string) => { const u = (S.unidades || []).find(x => x.cod === String(cod)); return u ? u.reg || '' : ''; };
+const REG0 = ['Regional I', 'Regional II', 'Regional III', 'Regional IV', 'Regional V', 'Regional VI'];
+const regOrd = (x: string) => ({ I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 } as Record<string, number>)[String(x).split(' ').pop() || ''] || 99;
+export const REGS = (S: Settings) => [...new Set(REG0.concat((S.unidades || []).map(u => u.reg || '').filter(Boolean)))].sort((a, b) => regOrd(a) - regOrd(b) || a.localeCompare(b));
+export const fabTxt = (c: { fab?: string; fabOutro?: string }) => (c.fab === 'Outro' ? c.fabOutro || 'Outro' : c.fab || '');
+export const cadIdDe = (x: SiloCad) => 'sc-' + x.cod + '-' + (x.tag || x.ord);
+export const MODELOS = ['Plano', 'Elevado metálico', 'Elevado concreto', 'Melita'];
+export const formaDoModelo = (m: string) => (/melita/i.test(m) ? 'Melita' : /elevado/i.test(m) ? 'Elevado' : /plano/i.test(m) ? 'Plano' : '');
+export const allRefs = (i: Insp) => (i.silos || []).flatMap(s => Object.values(s.pontos || {}).flatMap(p => p.fotos || []));
 
 /* o que a unidade preencher na ficha completa o cadastro de silos (só campos preenchidos) */
 const CAD_DA_FICHA: [keyof SiloCad, keyof Silo][] = [['forma', 'forma'], ['cap', 'capacidade'], ['fab', 'fab'], ['fabOutro', 'fabOutro'], ['diam', 'diametro'], ['aneis', 'aneis'], ['altura', 'altura']];
@@ -115,16 +130,17 @@ export function syncCad(S: Settings, i: Insp) {
 }
 
 /* ---------- prioridade (igual ao app web) ---------- */
-const anoRef = (c: SiloCad) => { const r = parseInt(String(c.reforma)), a = parseInt(String(c.ano)), y = new Date().getFullYear(); return r && r <= y ? r : a; };
+export const anoRef = (c: SiloCad) => { const r = parseInt(String(c.reforma)), a = parseInt(String(c.ano)), y = new Date().getFullYear(); return r && r <= y ? r : a; };
 const pesoForma = (c: SiloCad) => { const f = formaDe(c); if (f !== 'Elevado') return 15; return /concreto/i.test(String(c.modelo || '')) ? 30 : 45; };
 export const PRI_COR: Record<number, string> = { 1: '#b71c1c', 2: '#d35400', 3: '#b87800', 4: '#2e7d9a', 5: '#1b7a43' };
-export type Prio = { n: number; k: number; t: string; cor: string };
+export type Prio = { n: number; k: number; t: string; cor: string; idade: number | null; rk: number };
 export function prioridades(cad: SiloCad[]): Map<string, Prio> {
   const anos = cad.map(anoRef).filter(Boolean), min = anos.length ? Math.min(...anos) : 0, max = anos.length ? Math.max(...anos) : 0;
   const pts = (c: SiloCad) => { const a = anoRef(c), pi = a ? 40 * (max - a) / Math.max(1, max - min) : 20; return Math.round(pesoForma(c) + pi + (ehVist(c) ? 0 : 15)); };
   const capN = (c: SiloCad) => { let t = String(c.cap == null ? '' : c.cap).trim(); t = /,/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t; return t !== '' && isFinite(+t) ? +t : -1; };
   const l = cad.map(c => ({ c, n: pts(c), cap: capN(c) })).sort((a, b) => b.n - a.n || b.cap - a.cap || (parseInt(a.c.cod) || 0) - (parseInt(b.c.cod) || 0) || String(a.c.tag).localeCompare(String(b.c.tag)));
   const out = new Map<string, Prio>();
-  l.forEach((x, k) => { const f = Math.min(5, Math.ceil((k + 1) * 5 / l.length)); out.set(x.c.id, { n: x.n, k: f, t: 'P' + f, cor: PRI_COR[f] }); });
+  const y = new Date().getFullYear();
+  l.forEach((x, k) => { const f = Math.min(5, Math.ceil((k + 1) * 5 / l.length)), a = anoRef(x.c); out.set(x.c.id, { n: x.n, k: f, t: 'P' + f, cor: PRI_COR[f], idade: a ? y - a : null, rk: k + 1 }); });
   return out;
 }
