@@ -1300,8 +1300,8 @@ function scFiltrados() {
 function hExportar() {
   if (!hExp || !isAdm()) return; const { vis, modelo, tipoSig } = hExp, d = v => v ? fmtDate(v) : '';
   const regDe = uni => { const u = unids().find(x => x.cod === String(codDe(uni))); return u ? u.reg || '' : ''; };
-  const cab = ['Nº', 'Código', 'Unidade', 'Tipo', 'Regional', 'TAG', 'Modelo', 'Prioridade', 'Pontos', 'Status', 'Análise', 'Concluído em', 'Análise concluída em', 'Inspetor'];
-  const linhas = vis.map(r => [r.i ? r.i.num || '' : '', parseInt(codDe(r.uni)) || String(codDe(r.uni) || ''), String(r.uni || '').replace(/^\s*\d+\s*-\s*/, ''), tipoSig(r), regDe(r.uni), r.sl ? r.sl.tag || '' : '', modelo(r) === '-' ? '' : modelo(r), r.pr ? r.pr.t : '', r.pr ? r.pr.n : '', r.st.t, r.an.t === '—' ? '' : r.an.t, d(dataConc(r)), d(dataAn(r)), r.i ? r.i.inspetor || '' : '']);
+  const cab = ['Nº', 'Código', 'Unidade', 'Tipo', 'Regional', 'TAG', 'Modelo', 'Prioridade', 'Pontos', 'Status', 'Concluído em', 'Análise', 'Análise concluída em', 'Inspetor'];
+  const linhas = vis.map(r => [r.i ? r.i.num || '' : '', parseInt(codDe(r.uni)) || String(codDe(r.uni) || ''), String(r.uni || '').replace(/^\s*\d+\s*-\s*/, ''), tipoSig(r), regDe(r.uni), r.sl ? r.sl.tag || '' : '', modelo(r) === '-' ? '' : modelo(r), r.pr ? r.pr.t : '', r.pr ? r.pr.n : '', r.st.t, d(dataConc(r)), r.an.t === '—' ? '' : r.an.t, d(dataAn(r)), r.i ? r.i.inspetor || '' : '']);
   const blob = xlsxBlob('Inspeções', [cab].concat(linhas));
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'inspecoes-silos-' + new Date().toISOString().slice(0, 10) + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   toast(vis.length + ' linha(s) exportada(s)');
