@@ -1,7 +1,7 @@
 /* Service worker do Levantamento de Silos: deixa o app abrir sem internet.
    Página: tenta a rede primeiro (para pegar a versão nova) e usa a cópia guardada se estiver sem internet.
    Banco (Supabase) e fotos online não passam por aqui. */
-const CACHE = 'silos-teste-1797448712';
+const CACHE = 'silos-teste-1797448901';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
