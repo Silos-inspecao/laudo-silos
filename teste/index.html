@@ -878,8 +878,8 @@ async function numCad(cc) {
 async function acLinhas() {
   const pc = prioCtx(), out = [], usados = new Set();
   const todas = (await store.all('insp')).filter(i => !i.deleted && i.kind === 'insp2'), fin = todas.filter(i => i.status === 'finalizada');
-  fin.forEach(i => (i.silos || []).forEach(sl => { const an = anInfo(i, sl); if (!['lib', 'parc', 'nao'].includes(an.k)) return; const c = silosCad().find(x => ehDoCad(i, sl, x)); const key = c ? c.id : i.id + ':' + sl.id; usados.add(key);
-    out.push({ key, c, i, sl, uni: i.unidade || '', tag: sl.tag || '', mod: (c && c.modelo) || sl.modelo || window.formaDe(sl) || '', pr: prio(c || sl, pc), an, data: sl.parecerEm || '' }); }));
+  fin.forEach(i => (i.silos || []).forEach(sl => { const c = silosCad().find(x => ehDoCad(i, sl, x)); const an = anInfo(i, sl, c); if (!['lib', 'parc', 'nao'].includes(an.k)) return; const key = c ? c.id : i.id + ':' + sl.id; usados.add(key);
+    out.push({ key, c, i, sl, uni: i.unidade || '', tag: sl.tag || '', mod: (c && c.modelo) || sl.modelo || window.formaDe(sl) || '', pr: prio(c || sl, pc), an, data: sl.parecerEm || (c && c.parecerEm) || '' }); }));
   silosCad().forEach(c => { if (usados.has(c.id) || !ehVist(c)) return; const an = anCad(c); if (!['lib', 'parc', 'nao'].includes(an.k)) return;
     const ab = todas.find(i => i.num && (i.silos || []).some(sl => ehDoCad(i, sl, c))); if (!ab && !c.parecerNum) numCad(c).then(() => { if (c.parecerNum && tela === 'acomp') render(); });
     out.push({ key: c.id, c, i: null, sl: null, num: (ab && ab.num) || c.parecerNum || '', uni: unDoCod(c.cod), tag: c.tag || '', mod: c.modelo || window.formaDe(c) || '', pr: prio(c, pc), an, data: c.parecerEm || '', vist: true }); });
@@ -942,7 +942,8 @@ function vistParSheet(c) {
 }
 /* parecer de silo vistoriado (laudo de empresa externa), guardado no cadastro */
 const anCad = c => { const o = (window.PARECER || []).find(x => x.k === (c && c.parecer)); if (o) return { k: o.k, t: o.t, c: o.k === 'lib' ? 'pok' : o.k === 'parc' ? 'pam' : 'p1' }; return c && c.parecerTxt ? { k: 'em', t: 'Análise em andamento', c: 'pam' } : { k: 'pend', t: 'Análise pendente', c: 'p2' }; };
-const anInfo = (i, sl) => { if (!i || i.status !== 'finalizada') return { k: '', t: '—', c: 'p4' }; const o = (window.PARECER || []).find(x => x.k === (sl && sl.parecer)); if (o) return { k: o.k, t: o.t, c: o.k === 'lib' ? 'pok' : o.k === 'parc' ? 'pam' : 'p1' }; return sl && sl.parecerTxt ? { k: 'em', t: 'Análise em andamento', c: 'pam' } : { k: 'pend', t: 'Análise pendente', c: 'p2' }; };
+const anInfo = (i, sl, c) => { if (sl && !sl.parecer && !sl.parecerTxt && c && (c.parecer || c.parecerTxt)) sl = c; /* parecer dado no vistoriado continua valendo depois que a unidade abre a inspeção */
+  if (!i || (i.status !== 'finalizada' && !(sl && sl.parecer))) return { k: '', t: '—', c: 'p4' }; const o = (window.PARECER || []).find(x => x.k === (sl && sl.parecer)); if (o) return { k: o.k, t: o.t, c: o.k === 'lib' ? 'pok' : o.k === 'parc' ? 'pam' : 'p1' }; return sl && sl.parecerTxt ? { k: 'em', t: 'Análise em andamento', c: 'pam' } : { k: 'pend', t: 'Análise pendente', c: 'p2' }; };
 const unidsME = () => (!isAdm() && ME && Array.isArray(ME.unids) && ME.unids.length) ? ME.unids.map(String) : null;
 const podeUni = cod => { const l = unidsME(); return !l || l.includes(String(cod)); };
 const podeVer = i => isAdm() || (unidsME() ? podeUni(codDe(i.unidade)) : (!i.autor || i.autor === (ME && ME.email)));
@@ -1170,7 +1171,7 @@ async function renderHome() {
   const pend = silosCad().filter(c => !usado(c) && podeUni(c.cod)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0) || (a.ord || 0) - (b.ord || 0)).map(c => ({ i: null, c, uni: unDoCod(c.cod), sl: { tag: c.tag, modelo: c.modelo, forma: c.forma }, st: ehVist(c) ? VIS : PEN, an: ehVist(c) ? anCad(c) : anInfo(null) }));
   const pctx = prioCtx();
   pend.forEach(r => { r.pr = prio(r.c, pctx); }); pend.sort((a, b) => b.pr.n - a.pr.n || (parseInt(a.c.cod) || 0) - (parseInt(b.c.cod) || 0)); pend.forEach((r, k) => { r.seq = k + 1; });
-  const ins = todas.flatMap(i => (i.silos && i.silos.length ? i.silos : [null]).map(sl => { const c = sl && silosCad().find(x => ehDoCad(i, sl, x)); return { i, sl, c, pr: prio(c || sl, pctx), uni: i.unidade, st: stInsp(i), an: anInfo(i, sl) }; }));
+  const ins = todas.flatMap(i => (i.silos && i.silos.length ? i.silos : [null]).map(sl => { const c = sl && silosCad().find(x => ehDoCad(i, sl, x)); return { i, sl, c, pr: prio(c || sl, pctx), uni: i.unidade, st: stInsp(i), an: anInfo(i, sl, c) }; }));
   pend.concat(ins).forEach(r => { const l = laudoDe(laudoKey(r)); const o = l && (window.PARECER || []).find(x => x.k === l.parecer); if (o) r.an = { k: o.k, t: o.t, c: o.k === 'lib' ? 'pok' : o.k === 'parc' ? 'pam' : 'p1', laudo: true }; });
   const rows = ins.filter(r => r.st.k === 'and').concat(pend.filter(r => r.st.k === 'pen'), pend.filter(r => r.st.k === 'vis'), ins.filter(r => r.st.k !== 'and'));
   const tipoSig = r => { const t = String((r.c && r.c.tipoUnid) || ''); return /transb/i.test(t) ? 'TRB' : /armaz/i.test(t) ? 'ARM' : ''; };
@@ -1678,6 +1679,7 @@ async function genPdf(btn, silos) {
 }
 async function criarInspCad(c, semDono) {
   const i = novaInsp(); const un = unids().find(u => u.cod === c.cod); i.unidade = un ? unNome(un) : c.cod; if (un && un.reg) i.regional = un.reg; i.silos = [siloDoCad(c)]; if (c.parecerNum) i.num = c.parecerNum;
+  if (c.parecer || c.parecerTxt) ['parecer', 'parecerTxt', 'parecerPor', 'parecerEm'].forEach(k => { if (c[k]) i.silos[0][k] = c[k]; });
   if (semDono) { i.autor = ''; i.inspetor = ''; i.email = ''; i.origem = 'laudo'; }
   await store.put('insp', i); pushRemote(i); return i;
 }
@@ -1693,7 +1695,7 @@ function laudoSecao(s) {
 const laudoKey = r => LAUDO_ON && r.c ? r.c.id : '';
 const laudoDe = k => (k && (S.laudos || {})[k]) || null;
 /* data em que o parecer do silo foi dado (inspeção finalizada ou silo vistoriado) */
-const dataAn = r => { if (!r || !r.an || !['lib', 'parc', 'nao'].includes(r.an.k)) return ''; return (r.i ? r.sl && r.sl.parecerEm : r.c && r.c.parecerEm) || ''; };
+const dataAn = r => { if (!r || !r.an || !['lib', 'parc', 'nao'].includes(r.an.k)) return ''; return (r.i ? (r.sl && r.sl.parecerEm) || (r.c && r.c.parecerEm) : r.c && r.c.parecerEm) || ''; };
 const dataConc = r => r.i && r.i.status === 'finalizada' ? (r.i.finalizadoEm || r.i.data || '') : '';
 function laudoForm(k) {
   const c = silosCad().find(x => x.id === k), l = laudoDe(k) || {}, el = document.createElement('div'); el.className = 'sheet'; el.id = 'laudoSh';
