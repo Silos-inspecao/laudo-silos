@@ -1514,19 +1514,42 @@ async function bkDados(btn) {
     const b = { app: 'levantamento-silos', versao: 1, criadoEm: new Date().toISOString(), por: ME ? ME.email : '', settings: clone(S), insp };
     const files = { 'dados-para-restaurar.json': JSON.stringify(b) }, limpa = t => String(t || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
     const fin = insp.filter(i => !i.deleted && i.kind === 'insp2' && i.status === 'finalizada').sort((a, c) => String(a.num).localeCompare(String(c.num)));
-    let ok = 0, falha = 0;
+    let ok = 0, falha = 0, nAnx = 0, fAnx = 0; const usadas = new Set();
+    const pastaSilo = (uni, tag) => (limpa(uni) || 'Sem unidade') + '/' + (limpa(tag) || 'Sem TAG');
+    const unDe = c => { const un = unids().find(u => u.cod === c.cod); return un ? unNome(un) : unDoCod(c.cod); };
+    const anxBaixa = async (pasta, k) => {
+      for (const a of anxDe(k)) {
+        try {
+          let blob = null; const rec = a.fid ? await store.get('photos', a.fid) : null;
+          if (rec) blob = dataURLtoBlob(rec.data); else if (a.aid) { const r = await fetch(anxUrl(a)); if (r.ok) blob = await r.blob(); }
+          if (!blob) { fAnx++; continue; }
+          let nm = limpa(a.nome || 'anexo'); while (files[pasta + '/' + nm]) nm = nm.replace(/(\.[^.]*)?$/, ' (2)$1');
+          files[pasta + '/' + nm] = new Uint8Array(await blob.arrayBuffer()); nAnx++;
+        } catch (e) { fAnx++; }
+      }
+    };
     if (fin.length && !window.jspdf) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'jspdf.umd.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
-    for (let n = 0; n < fin.length; n++) {
-      const i = fin[n]; msg('Gerando PDF ' + (n + 1) + ' de ' + fin.length + '...');
+    const tot = fin.reduce((t, i) => t + (i.silos || []).length, 0); let n = 0;
+    for (const i of fin) for (const sl of (i.silos || [])) {
+      n++; msg('Gerando relatório ' + n + ' de ' + tot + '...');
+      const pasta = pastaSilo(i.unidade, sl.tag), k = anxKey(i, sl);
       try {
-        const pdf = await window.gerarLaudoPDF(i, i.silos || [], S, () => {});
-        const pasta = limpa(i.unidade) || 'Sem unidade', nome = limpa((i.num || 'Inspecao') + ' ' + (i.silos || []).map(x => x.tag).filter(Boolean).join(' ')) + '.pdf';
-        files[pasta + '/' + nome] = new Uint8Array(await pdf.arrayBuffer()); ok++;
+        const pdf = await window.gerarLaudoPDF(i, [sl], S, () => {});
+        files[pasta + '/' + limpa('Relatório ' + (i.num || 'inspeção') + ' ' + (sl.tag || '')) + '.pdf'] = new Uint8Array(await pdf.arrayBuffer()); ok++;
       } catch (e) { console.error(e); falha++; }
+      if (!usadas.has(k)) { usadas.add(k); await anxBaixa(pasta, k); }
+    }
+    msg('Juntando os anexos...');
+    for (const k of Object.keys(S.anexos || {})) {
+      if (usadas.has(k)) continue; usadas.add(k);
+      const c = silosCad().find(x => x.id === k); let pasta = '';
+      if (c) pasta = pastaSilo(unDe(c), c.tag);
+      else { const [iid, sid] = k.split(':'); const i = insp.find(x => x.id === iid), sl = i && (i.silos || []).find(x => x.id === sid); pasta = pastaSilo(i ? i.unidade : '', sl ? sl.tag : ''); }
+      await anxBaixa(pasta, k);
     }
     msg('Compactando...');
     baixar(zipBlob(files), 'backup-silos-' + hojeArq() + '.zip');
-    toast('Backup baixado: ' + ok + ' PDF(s) de inspeções finalizadas' + (falha ? ', ' + falha + ' não puderam ser gerados (sem internet para as fotos?)' : '') + '.', 4500);
+    toast('Backup baixado: ' + ok + ' relatório(s) e ' + nAnx + ' anexo(s), separados por unidade e silo' + (falha ? '. ' + falha + ' relatório(s) não puderam ser gerados (sem internet para as fotos?)' : '') + (fAnx ? '. ' + fAnx + ' anexo(s) não puderam ser baixados' : '') + '.', 5000);
   } finally { if (btn) btn.innerHTML = txt0; }
 }
 /* lê um arquivo de dentro de um .zip (sem compressão ou deflate) */
@@ -1721,7 +1744,7 @@ function renderCfg() {
     '<label class="f"><span>Empresa</span><input type="text" data-s="empresa" value="' + esc(S.empresa) + '"></label>' +
     '<label class="f"><span>Nome completo (padrão)</span><input type="text" data-s="inspetor" value="' + esc(S.inspetor) + '" placeholder="Seu nome completo, já preenchido em cada nova inspeção"></label>' +
     '<label class="f"><span>Cargo / função</span><input type="text" data-s="formacao" value="' + esc(S.formacao) + '" placeholder="Ex.: Supervisor de unidade"></label>' +
-    (isAdm() ? '<div class="card stack" style="border-color:var(--c1);border-style:dashed;padding:12px 14px;gap:8px"><b>Backup <span class="small mute" style="font-weight:500">(só administradores)</span></b><p class="small mute" style="margin:0">Baixe de tempos em tempos, por exemplo uma vez por semana, e guarde os arquivos em local seguro. O backup é um .zip com uma pasta por unidade, com o PDF de cada inspeção finalizada, e o arquivo dados-para-restaurar.json, que traz as inspeções, o cadastro de silos, as unidades e os usuários. Para voltar tudo, use "Restaurar backup" e escolha esse .zip. As fotos soltas vêm em um arquivo separado.</p><div class="row"><button class="btn" data-act="bk-dados">' + ic.dl + 'Baixar backup (.zip)</button><button class="btn" data-act="bk-fotos">' + ic.img + 'Baixar fotos (.zip)</button><button class="btn warn" data-act="bk-rest">' + ic.up + 'Restaurar backup</button></div><input type="file" id="bkFile" accept=".zip,.json,application/zip,application/json" class="hide"></div>' : '') +
+    (isAdm() ? '<div class="card stack" style="border-color:var(--c1);border-style:dashed;padding:12px 14px;gap:8px"><b>Backup <span class="small mute" style="font-weight:500">(só administradores)</span></b><p class="small mute" style="margin:0">Baixe de tempos em tempos, por exemplo uma vez por semana, e guarde os arquivos em local seguro. O backup é um .zip com uma pasta por unidade e, dentro dela, uma pasta por silo (TAG) com o relatório da inspeção finalizada e os anexos do parecer (ART, laudo externo, orçamento). Também vem o arquivo dados-para-restaurar.json, que traz as inspeções, o cadastro de silos, as unidades e os usuários. Para voltar tudo, use "Restaurar backup" e escolha esse .zip. As fotos soltas vêm em um arquivo separado.</p><div class="row"><button class="btn" data-act="bk-dados">' + ic.dl + 'Baixar backup (.zip)</button><button class="btn" data-act="bk-fotos">' + ic.img + 'Baixar fotos (.zip)</button><button class="btn warn" data-act="bk-rest">' + ic.up + 'Restaurar backup</button></div><input type="file" id="bkFile" accept=".zip,.json,application/zip,application/json" class="hide"></div>' : '') +
     '<p class="small mute" style="margin:0">' + (SB_ON ? (RC ? 'As inspeções ficam salvas neste aparelho e no banco online da empresa. Todos os celulares veem os mesmos dados.' : 'Banco online não conectado neste aparelho.') : RC ? 'As inspeções ficam salvas neste aparelho e na sua conta, visíveis só para você.' : 'As inspeções ficam salvas neste aparelho.') + '</p></div></div>';
   document.body.appendChild(el);
 }
