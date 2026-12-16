@@ -130,7 +130,7 @@ details.area[open] .where{background:var(--card)}
 .filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .srch{flex:1 1 260px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;min-height:46px}.srch input{border:0!important;background:transparent!important;min-height:44px!important;padding:0!important;outline:none}
 .fsel{width:auto!important;flex:1 1 180px;max-width:240px;background:var(--card)!important}@media(max-width:600px){.fsel{max-width:none}}
-.wrap.wide{max-width:1320px}
+.wrap.wide{max-width:1320px}.wrap.xwide{max-width:1640px}
 .seg button{display:inline-flex;align-items:center;gap:6px}
 .tblw{padding:0;overflow-x:auto}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
@@ -213,7 +213,7 @@ table.eap input,table.eap select{min-height:40px;padding:6px 8px;font-size:15px}
 .lgD{display:none}:root[data-theme=dark] .lgD{display:inline}:root[data-theme=dark] .lgL{display:none}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lgD{display:inline}:root:not([data-theme=light]) .lgL{display:none}}
 .thsort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;white-space:nowrap}.thsort:hover{color:var(--brand)}.thsort:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:4px}.thsort .sa{font-size:10px;opacity:.55}.thsort[aria-sort=descending] .sa,.thsort[aria-sort=ascending] .sa{opacity:1;color:var(--brand)}
 .tcad{font-size:13px}.tcad .thsort{white-space:normal;text-align:left;line-height:1.15}.tcad .thsort .sa{white-space:nowrap}.tcad th{white-space:normal;line-height:1.15;padding:9px 7px;font-size:10.5px;vertical-align:bottom}.tcad td{padding:8px 7px;white-space:normal}.tcad td:nth-child(1),.tcad td:nth-child(2),.tcad td:nth-child(5),.tcad td:last-child{white-space:nowrap}.tcad td.rk{font-weight:700;color:var(--mute)}@media(max-width:1100px){.tcad th:nth-child(4),.tcad td:nth-child(4),.tcad th:nth-child(10),.tcad td:nth-child(10){display:none}}@media(max-width:900px){.tcad th:nth-child(7),.tcad td:nth-child(7),.tcad th:nth-child(9),.tcad td:nth-child(9),.tcad th:nth-child(12),.tcad td:nth-child(12){display:none}}@media(max-width:600px){.tcad th:nth-child(6),.tcad td:nth-child(6),.tcad th:nth-child(8),.tcad td:nth-child(8),.tcad th:nth-child(11),.tcad td:nth-child(11){display:none}.tcad td,.tcad th{padding:7px 4px}.tcad{font-size:12px}.tcad .pill{padding:2px 7px}.tcad .thsort[aria-sort=none] .sa{display:none}.tcad th{font-size:9.5px}}
-.tacomp{font-size:13px}.tacomp th{white-space:normal;padding:9px 6px;font-size:10.5px;line-height:1.15;vertical-align:bottom}.tacomp .thsort{white-space:normal;text-align:left;line-height:1.15}.tacomp td{padding:7px 5px}.tacomp tbody tr{cursor:default}.tacomp .acsel,.tacomp .acinp{font:inherit;font-size:13px;padding:6px 7px;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card,transparent);color:inherit;max-width:100%}.acorc{width:112px}.tacomp .acinp{width:90px}.acinp[data-ac=laudo]{width:104px}.tacomp .acval{width:106px;min-width:96px;text-align:right}.tacomp td:nth-child(4){overflow-wrap:anywhere;min-width:72px}.acobs{color:var(--mute);position:relative}.obsn{position:absolute;top:-2px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--brand);color:#fff;font-size:10.5px;font-weight:700;line-height:16px;text-align:center}.obslist{display:flex;flex-direction:column;gap:8px;max-height:min(46vh,380px);overflow-y:auto;padding:2px}.obsmsg{border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:10px;padding:8px 10px;background:light-dark(#f7faf8,#1b2a22)}.acobs.tem{color:var(--brand);background:light-dark(#e6f2ec,#1e3a2e)}@media(max-width:1040px){.tacomp th,.tacomp td{padding-left:4px;padding-right:4px}.tacomp .acinp{width:92px}.tacomp .acval{width:108px}}@media(max-width:900px){.tacomp th,.tacomp td{padding-left:3px;padding-right:3px}.tacomp td:first-child .num{font-size:12px}.tacomp td:nth-child(7) .pill{max-width:84px}.tacomp th{overflow-wrap:anywhere}.tacomp th:nth-child(4),.tacomp td:nth-child(4),.tacomp th:nth-child(7) .sa{display:none}.acorc,.acinp[data-ac=laudo]{width:88px}.tacomp .acinp{width:80px}.tacomp .acval{width:100px;min-width:0}.tacomp .thsort .sa{display:none}}.tacomp .pill{font-size:11.5px;padding:2px 7px;white-space:normal;line-height:1.15;text-align:center}.tacomp td{white-space:normal}.tacomp td:first-child,.tacomp td:nth-child(3){white-space:nowrap}.acorc[data-v=""]{border-color:var(--c1);color:var(--c1);font-weight:700}.acorc[data-v=conf]{border-color:var(--ok);font-weight:700}.acorc[data-v=sc]{border-color:light-dark(#1565c0,#64b5f6)}.acorc[data-v=and]{border-color:var(--amber)}@media(max-width:1180px){.tacomp th:nth-child(5),.tacomp td:nth-child(5),.tacomp th:nth-child(8),.tacomp td:nth-child(8){display:none}}@media(max-width:1100px){.tacomp th:nth-child(6),.tacomp td:nth-child(6),.tacomp th:nth-child(8),.tacomp td:nth-child(8){display:none}}
+.tacomp{font-size:13px}.tacomp th{white-space:normal;padding:9px 6px;font-size:10.5px;line-height:1.15;vertical-align:bottom}.tacomp .thsort{white-space:normal;text-align:left;line-height:1.15}.tacomp td{padding:7px 5px}.tacomp tbody tr{cursor:default}.tacomp .acsel,.tacomp .acinp{font:inherit;font-size:13px;padding:6px 7px;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card,transparent);color:inherit;max-width:100%}.acorc{width:112px}.tacomp .acinp{width:90px}.acinp[data-ac=laudo]{width:104px}.tacomp .acval{width:106px;min-width:96px;text-align:right}.tacomp td:nth-child(4){overflow-wrap:anywhere;min-width:72px}.acobs{color:var(--mute);position:relative}.obsn{position:absolute;top:-2px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--brand);color:#fff;font-size:10.5px;font-weight:700;line-height:16px;text-align:center}.obslist{display:flex;flex-direction:column;gap:8px;max-height:min(46vh,380px);overflow-y:auto;padding:2px}.obsmsg{border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:10px;padding:8px 10px;background:light-dark(#f7faf8,#1b2a22)}.anxit{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 10px}.anxic{display:inline-flex;color:var(--brand)}.anxic .i{width:18px;height:18px}.anxnome{background:none;border:0;padding:0;font:inherit;font-weight:600;color:light-dark(#1565c0,#64b5f6);text-decoration:underline;cursor:pointer;text-align:left;overflow-wrap:anywhere}.tacomp td:last-child{white-space:nowrap}.tacomp .acinp.acart{width:86px}@media(max-width:1040px){.tacomp .acinp.acart{width:72px}.tacomp .acorc{width:100px}}@media(max-width:900px){.tacomp .acinp.acart{width:62px}.tacomp th:nth-child(2),.tacomp td:nth-child(2){display:none}}.tacomp .acobs{width:32px;height:34px;min-width:0;padding:0}.tacomp .acobs .i{width:19px;height:19px}.acobs.tem{color:var(--brand);background:light-dark(#e6f2ec,#1e3a2e)}@media(max-width:1040px){.tacomp th,.tacomp td{padding-left:4px;padding-right:4px}.tacomp .acinp{width:92px}.tacomp .acval{width:108px}}@media(max-width:900px){.tacomp th,.tacomp td{padding-left:3px;padding-right:3px}.tacomp td:first-child .num{font-size:12px}.tacomp td:nth-child(7) .pill{max-width:84px}.tacomp th{overflow-wrap:anywhere}.tacomp th:nth-child(4),.tacomp td:nth-child(4),.tacomp th:nth-child(7) .sa{display:none}.acorc,.acinp[data-ac=laudo]{width:88px}.tacomp .acinp{width:80px}.tacomp .acval{width:100px;min-width:0}.tacomp .thsort .sa{display:none}}.tacomp .pill{font-size:11.5px;padding:2px 7px;white-space:normal;line-height:1.15;text-align:center}.tacomp td{white-space:normal}.tacomp td:first-child,.tacomp td:nth-child(3){white-space:nowrap}.acorc[data-v=""]{border-color:var(--c1);color:var(--c1);font-weight:700}.acorc[data-v=conf]{border-color:var(--ok);font-weight:700}.acorc[data-v=sc]{border-color:light-dark(#1565c0,#64b5f6)}.acorc[data-v=and]{border-color:var(--amber)}@media(max-width:1400px){.tacomp th:nth-child(5),.tacomp td:nth-child(5){display:none}}@media(max-width:1300px){.tacomp th:nth-child(8),.tacomp td:nth-child(8){display:none}}@media(max-width:1200px){.tacomp th:nth-child(6),.tacomp td:nth-child(6){display:none}}@media(max-width:1060px){.tacomp th:nth-child(4),.tacomp td:nth-child(4){display:none}}
 .thome th{padding:10px 8px}.thome td{padding:10px 8px}.thome .thsort{line-height:1.15;text-align:left}.thome td:nth-child(10) .pill,.thome td:nth-child(8) .pill{white-space:normal;line-height:1.15;text-align:center}.thome{font-size:13.5px}.ldcel{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.pdfpair{display:inline-flex;align-items:center;gap:0;white-space:nowrap}@media(max-width:1300px){.thome th:nth-child(6),.thome td:nth-child(6){display:none}}@media(max-width:1180px){.thome th:nth-child(2),.thome td:nth-child(2){display:none}}@media(max-width:1000px){.thome th:nth-child(4),.thome td:nth-child(4){display:none}}@media(max-width:900px){.thome th,.thome td{padding-left:4px;padding-right:4px}}
 .msel{border:1px solid var(--line,#ccd);border-radius:10px;background:var(--card,#fff)}
 .msel>summary{cursor:pointer;padding:11px 12px;list-style:none;font-weight:600}
@@ -695,6 +695,7 @@ const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); 
 const nPontos = s => window.pontosDoSilo(s).reduce((a, x) => a + x.itens.filter(i => !i.foto).length, 0);
 
 const ic = {
+  clip: '<svg class="i" viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l8-8"/></svg>',
   cam: '<svg class="i" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
   img: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
   mic: '<svg class="i" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg>',
@@ -787,6 +788,13 @@ const sbAssets = {
     const r = await sbFetch('/storage/v1/object/fotos/' + nm, { method: 'POST', headers: { 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'false' }, body: blob }, 60000);
     if (!r.ok && r.status !== 409) throw new Error('upload ' + r.status);
     return { id: 'sb:' + nm };
+  },
+  anexo: async (blob, ext) => {
+    if (SB_RO) throw new Error('teste');
+    const nm = ((crypto.randomUUID && crypto.randomUUID()) || (uid('a') + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2))).toLowerCase().replace(/[^a-z0-9-]/g, '') + '.' + ext;
+    const r = await sbFetch('/storage/v1/object/anexos/' + nm, { method: 'POST', headers: { 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'false' }, body: blob }, 120000);
+    if (!r.ok && r.status !== 409) throw new Error('upload ' + r.status);
+    return { id: 'sba:' + nm };
   }
 };
 const blobUrl = aid => String(aid).startsWith('sb:') ? SB_URL + '/storage/v1/object/public/fotos/' + encodeURIComponent(aid.slice(3)) : '/_blob/' + encodeURIComponent(aid);
@@ -865,6 +873,78 @@ async function entrar() {
 }
 async function sair() { await store.put('kv', '', 'sessao'); await store.put('kv', '', 'last'); location.reload(); }
 const stInsp = i => i.status !== 'finalizada' ? { k: 'and', t: 'Em andamento', c: 'pam' } : { k: 'con', t: 'Concluído', c: 'pok' };
+
+/* ---------- anexos do parecer (laudo externo, orçamento, fotos, planilhas); só administradores ---------- */
+const ANX_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', txt: 'text/plain' };
+const anxExt = n => { const m = String(n || '').toLowerCase().match(/\.([a-z0-9]{1,5})$/); return m ? m[1] : ''; };
+const anxDe = k => ((S.anexos || {})[k] || []);
+const anxKey = (i, sl) => { const c = silosCad().find(x => ehDoCad(i, sl, x)); return c ? c.id : i.id + ':' + sl.id; };
+const anxTam = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const anxUrl = a => String(a.aid).startsWith('sba:') ? SB_URL + '/storage/v1/object/public/anexos/' + encodeURIComponent(a.aid.slice(4)) : blobUrl(a.aid);
+function anxLista(k) {
+  const l = anxDe(k);
+  return l.length ? l.map(a => '<div class="anxit"><span class="anxic">' + ic.clip + '</span><div style="flex:1;min-width:0"><button class="anxnome" data-anx="abrir" data-k="' + esc(k) + '" data-id="' + esc(a.id) + '" title="Abrir ou baixar">' + esc(a.nome) + '</button><div class="small mute">' + esc([a.tam ? anxTam(a.tam) : '', a.por, a.em ? fmtDH(a.em) : '', a.aid ? '' : SB_RO ? 'só neste aparelho (teste)' : 'aguardando envio'].filter(Boolean).join(' · ')) + '</div></div><button class="ib" data-anx="del" data-k="' + esc(k) + '" data-id="' + esc(a.id) + '" aria-label="Excluir anexo ' + esc(a.nome) + '" title="Excluir anexo">' + ic.trash + '</button></div>').join('') : '<p class="small mute" style="margin:0">Nenhum anexo.</p>';
+}
+const PAR_NA = '<datalist id="parNA"><option value="NA">Não se aplica</option></datalist>';
+/* fornecedor do laudo externo e nº da ART: preenchidos no parecer (inspeção ou vistoriado); a aba Acompanhamento só mostra */
+function parForn(o, attr) {
+  if (!isAdm()) return '';
+  return '<div class="g2"><label class="f"><span>Fornecedor (laudo externo)</span><input type="text" list="parNA" ' + attr('parForn') + ' value="' + esc(o.parForn || '') + '" placeholder="Nome do fornecedor ou NA"></label><label class="f"><span>Nº da ART</span><input type="text" ' + attr('parArt') + ' value="' + esc(o.parArt || '') + '" placeholder="Nº da ART"></label></div>' + PAR_NA;
+}
+function anexosBox(k) {
+  if (!isAdm()) return '';
+  return '<div class="anxbox stack" style="gap:6px" data-anxk="' + esc(k) + '"><b>Anexos</b><div class="anxlist stack" style="gap:4px">' + anxLista(k) + '</div><div class="row"><button type="button" class="btn sm" data-anx="add" data-k="' + esc(k) + '">' + ic.clip + 'Anexar arquivo</button><span class="small mute">PDF, foto, Word ou Excel, até 20 MB cada.</span></div><input type="file" class="anxfile hide" multiple accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.csv,.txt" data-k="' + esc(k) + '"></div>';
+}
+function anxAtualiza(k) { document.querySelectorAll('.anxbox').forEach(b => { if (b.dataset.anxk === k) b.querySelector('.anxlist').innerHTML = anxLista(k); }); if (tela === 'acomp' && !cur) { const y = window.scrollY; vAcomp().then(() => window.scrollTo(0, y)); } }
+async function anxEnviar(a) {
+  if (a.aid || !a.fid || !navigator.onLine) return false;
+  const rec = await store.get('photos', a.fid); if (!rec) return false; const blob = dataURLtoBlob(rec.data);
+  if (SB_ON) { if (!SB_COD || SB_RO) return false; a.aid = (await sbAssets.anexo(blob, anxExt(a.nome) || 'bin')).id; } else if (ASSETS) a.aid = (await ASSETS.upload(blob)).id; else return false;
+  return true;
+}
+async function anexoUploadPend() {
+  if (!navigator.onLine || !S.anexos) return; let mudou = false;
+  for (const l of Object.values(S.anexos)) for (const a of l) { if (a.aid || !a.fid) continue; try { if (await anxEnviar(a)) mudou = true; } catch (e) { break; } }
+  if (mudou) { S.updated = Date.now(); saveSettings(); }
+}
+async function anxAdicionar(k, files) {
+  const ok = []; for (const f of files) {
+    if (f.size > 20 * 1024 * 1024) { toast(f.name + ': maior que 20 MB.'); continue; }
+    const ext = anxExt(f.name); if (!ANX_MIME[ext]) { toast(f.name + ': tipo de arquivo não aceito.'); continue; }
+    const tipo = f.type || ANX_MIME[ext]; const data = await blobToDataURL(new Blob([f], { type: tipo })), fid = uid('ax');
+    await store.put('photos', { id: fid, data, nome: f.name, tipo });
+    ok.push({ id: uid('a'), nome: f.name, tipo, tam: f.size, fid, aid: '', por: ME ? (ME.nome || ME.email) : '', em: new Date().toISOString() });
+  }
+  if (!ok.length) return;
+  S.anexos = S.anexos || {}; S.anexos[k] = anxDe(k).concat(ok); S.updated = Date.now(); saveSettings(); anxAtualiza(k);
+  let env = 0; for (const a of ok) { try { if (await anxEnviar(a)) env++; } catch (e) {} }
+  if (env) { S.updated = Date.now(); saveSettings(); anxAtualiza(k); }
+  toast(ok.length + ' anexo(s) incluído(s).' + (env < ok.length && !SB_RO ? ' Será enviado quando houver internet.' : ''), 3500);
+}
+async function anxAbrir(k, id) {
+  const a = anxDe(k).find(x => x.id === id); if (!a) return;
+  let blob = null;
+  try { const rec = a.fid ? await store.get('photos', a.fid) : null; if (rec) blob = dataURLtoBlob(rec.data); else if (a.aid) { toast('Baixando o anexo…'); const r = await fetch(anxUrl(a)); if (r.ok) blob = await r.blob(); } } catch (e) { blob = null; }
+  if (!blob) { toast(a.aid ? 'Não foi possível baixar o anexo. Verifique a internet.' : 'O arquivo ainda não foi enviado pelo aparelho de quem anexou.', 4000); return; }
+  if (a.tipo && blob.type !== a.tipo) blob = new Blob([blob], { type: a.tipo });
+  const name = String(a.nome || 'anexo').replace(/[\\/:*?"<>|]+/g, ' ');
+  if (DL) { lastPdf = { blob, name }; savePdf(); return; }
+  const url = URL.createObjectURL(blob), el = document.createElement('a'); el.href = url; el.download = name; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function anxSheet(k, titulo) {
+  const el = document.createElement('div'); el.className = 'sheet'; el.id = 'anxSh';
+  el.innerHTML = '<div class="in" style="max-width:640px"><div class="hd"><b class="grow" style="font-size:18px">Anexos · ' + esc(titulo || '') + '</b><button class="ib" data-x="1" aria-label="Fechar">' + ic.x + '</button></div><div class="bd stack">' + anexosBox(k) + '<div class="row"><span class="grow"></span><button class="btn" data-x="1">Fechar</button></div></div></div>';
+  el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); });
+  document.body.appendChild(el);
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-anx]'); if (!b || !isAdm()) return; e.preventDefault(); e.stopPropagation();
+  const k = b.dataset.k, f = b.dataset.anx;
+  if (f === 'add') { const inp = b.closest('.anxbox').querySelector('.anxfile'); inp.value = ''; inp.click(); }
+  else if (f === 'abrir') anxAbrir(k, b.dataset.id);
+  else if (f === 'del') { const a = anxDe(k).find(x => x.id === b.dataset.id); if (!a || !(await confirmBox('Excluir o anexo "' + a.nome + '"?', 'Excluir'))) return; if (a.fid) store.del('photos', a.fid); S.anexos[k] = anxDe(k).filter(x => x.id !== a.id); if (!S.anexos[k].length) delete S.anexos[k]; S.updated = Date.now(); saveSettings(); anxAtualiza(k); toast('Anexo excluído.'); }
+}, true);
+document.addEventListener('change', e => { const el = e.target; if (el.classList && el.classList.contains('anxfile') && el.files && el.files.length) anxAdicionar(el.dataset.k, [...el.files]); });
 /* ---------- acompanhamento: silos com parecer dado (laudo externo, orçamento, compra) ---------- */
 const ORC = [['', 'Pendente'], ['and', 'Em andamento'], ['sc', 'Aberto solicitação de compras'], ['conf', 'Confirmação de compra']];
 let acQ = '', acOrc = '', acAn = '', acSort = { k: 'pri', d: -1 }, acRows = [];
@@ -882,28 +962,28 @@ async function acLinhas() {
   silosCad().forEach(c => { if (usados.has(c.id) || !ehVist(c)) return; const an = anCad(c); if (!['parc', 'nao'].includes(an.k)) return;
     const ab = todas.find(i => i.num && (i.silos || []).some(sl => ehDoCad(i, sl, c))); if (!ab && !c.parecerNum) numCad(c).then(() => { if (c.parecerNum && tela === 'acomp') render(); });
     out.push({ key: c.id, c, i: null, sl: null, num: (ab && ab.num) || c.parecerNum || '', uni: unDoCod(c.cod), tag: c.tag || '', mod: c.modelo || window.formaDe(c) || '', pr: prio(c, pc), an, data: c.parecerEm || '', vist: true }); });
-  out.forEach(r => { r.ac = (S.acomp || {})[r.key] || {}; if (r.i) r.num = r.i.num || ''; });
+  out.forEach(r => { r.ac = (S.acomp || {})[r.key] || {}; if (r.i) r.num = r.i.num || ''; const de = f => (r.sl && r.sl[f]) || (r.c && r.c[f]) || ''; r.forn = de('parForn') || r.ac.laudo || ''; r.art = de('parArt') || r.ac.art || ''; });
   return out;
 }
-const acSV = { num: r => r.num || '', pri: r => r.pr ? r.pr.n : -1, tag: r => r.tag, uni: r => String(r.uni).replace(/^\s*\d+\s*-\s*/, '').toLowerCase(), cod: r => parseInt(codDe(r.uni)) || 0, mod: r => String(r.mod).toLowerCase(), an: r => ({ nao: 1, parc: 2, lib: 3 })[r.an.k] || 0, data: r => r.data, laudo: r => r.ac.laudo || '', orc: r => ORC.findIndex(o => o[0] === (r.ac.orc || '')), conf: r => r.ac.conf || '', valor: r => typeof r.ac.valor === 'number' ? r.ac.valor : -1, obs: r => r.ac.obsEm || (r.ac.obs ? '0' : '') };
-const ACCOLS = [['num', 'Nº da<br>inspeção'], ['pri', 'Prioridade'], ['tag', 'TAG'], ['uni', 'Unidade'], ['cod', 'Código'], ['mod', 'Modelo'], ['an', 'Análise'], ['data', 'Data da<br>análise'], ['laudo', 'Laudo externo'], ['orc', 'Orçamento'], ['conf', 'Confirmação<br>de compra'], ['valor', 'Valor<br>(R$)'], ['obs', 'Obs.']];
+const acSV = { num: r => r.num || '', pri: r => r.pr ? r.pr.n : -1, tag: r => r.tag, uni: r => String(r.uni).replace(/^\s*\d+\s*-\s*/, '').toLowerCase(), cod: r => parseInt(codDe(r.uni)) || 0, mod: r => String(r.mod).toLowerCase(), an: r => ({ nao: 1, parc: 2, lib: 3 })[r.an.k] || 0, data: r => r.data, laudo: r => r.forn.toLowerCase(), art: r => r.art, orc: r => ORC.findIndex(o => o[0] === (r.ac.orc || '')), conf: r => r.ac.conf || '', valor: r => typeof r.ac.valor === 'number' ? r.ac.valor : -1, obs: r => r.ac.obsEm || (r.ac.obs ? '0' : '') };
+const ACCOLS = [['num', 'Nº da<br>inspeção'], ['pri', 'Prioridade'], ['tag', 'TAG'], ['uni', 'Unidade'], ['cod', 'Código'], ['mod', 'Modelo'], ['an', 'Análise'], ['data', 'Data da<br>análise'], ['laudo', 'Laudo externo'], ['art', 'Nº da<br>ART'], ['orc', 'Orçamento'], ['conf', 'Confirmação<br>de compra'], ['valor', 'Valor<br>(R$)'], ['obs', 'Obs. e<br>anexos']];
 async function vAcomp() {
   const all = await acLinhas(); if (tela !== 'acomp') return;
   const q = acQ.trim().toLowerCase();
-  let l = all.filter(r => (!acOrc || (r.ac.orc || '') === (acOrc === 'pen' ? '' : acOrc)) && (!acAn || r.an.k === acAn) && (!q || [r.num, r.tag, r.uni, r.mod, r.ac.conf, r.ac.laudo, acHist(r.ac).map(e => e.t + ' ' + e.por).join(' ')].join(' ').toLowerCase().includes(q)));
+  let l = all.filter(r => (!acOrc || (r.ac.orc || '') === (acOrc === 'pen' ? '' : acOrc)) && (!acAn || r.an.k === acAn) && (!q || [r.num, r.tag, r.uni, r.mod, r.ac.conf, r.forn, r.art, acHist(r.ac).map(e => e.t + ' ' + e.por).join(' ')].join(' ').toLowerCase().includes(q)));
   if (acSort.k && acSV[acSort.k]) { const f = acSV[acSort.k]; l.sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * acSort.d || (b.pr ? b.pr.n : 0) - (a.pr ? a.pr.n : 0); }); }
   acRows = l; acTodas = all;
   const sel = (id, val, opts) => '<select id="' + id + '" class="fsel">' + opts.map(([v, t]) => '<option value="' + v + '"' + (v === val ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
   const cnt = k => all.filter(r => (r.ac.orc || '') === k).length;
   const tr = r => '<tr><td>' + (r.num ? '<b class="num" style="white-space:nowrap">' + esc(r.num) + '</b>' : '<span class="small mute">gerando…</span>') + '</td><td>' + prioPill(r.pr) + '</td><td><b>' + esc(r.tag || '—') + '</b></td><td style="white-space:normal">' + esc(String(r.uni).replace(/^\s*\d+\s*-\s*/, ''))+ '</td><td>' + esc(codDe(r.uni) || '—') + '</td><td class="small" style="white-space:normal">' + esc(r.mod || '—') + '</td><td><span class="pill ' + r.an.c + '">' + r.an.t + '</span></td><td class="small">' + (r.data ? esc(fmtDate(r.data)) : '—') + '</td>' +
-    '<td><input type="text" class="acinp" list="acNA" data-ac="laudo" data-k="' + esc(r.key) + '" value="' + esc(r.ac.laudo || '') + '" placeholder="Nome/NA" title="Fornecedor do laudo externo, ou NA se não teve"></td>' +
+    '<td class="small" style="white-space:normal">' + (r.forn ? esc(r.forn) : '<span class="mute">—</span>') + '</td><td class="small">' + (r.art ? esc(r.art) : '<span class="mute">—</span>') + '</td>' +
     '<td><select class="acsel acorc" data-ac="orc" data-k="' + esc(r.key) + '" data-v="' + esc(r.ac.orc || '') + '">' + ORC.map(([v, t]) => '<option value="' + v + '"' + (v === (r.ac.orc || '') ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></td>' +
     '<td><input type="text" class="acinp" data-ac="conf" data-k="' + esc(r.key) + '" value="' + esc(r.ac.conf || '') + '" placeholder="' + (r.ac.orc === 'conf' ? 'Nº do pedido / data' : '') + '"></td>' +
     '<td><input type="text" inputmode="decimal" class="acinp acval" data-ac="valor" data-k="' + esc(r.key) + '" value="' + esc(typeof r.ac.valor === 'number' ? 'R$ ' + fmtRS(r.ac.valor) : '') + '" placeholder="R$ 0,00"></td>' +
-    '<td style="text-align:center"><button class="ib acobs' + (r.ac.obs ? ' tem' : '') + '" data-act="ac-obs" data-k="' + esc(r.key) + '" aria-label="' + (r.ac.obs ? 'Ver ou editar observações' : 'Escrever observações') + '" title="' + esc(r.ac.obs ? acHist(r.ac).length + ' observação(ões). Última, ' + fmtDH(r.ac.obsEm) + ': ' + r.ac.obs.slice(0, 250) : 'Escrever observações') + '">' + ic.edit + (acHist(r.ac).length ? '<span class="obsn">' + acHist(r.ac).length + '</span>' : '') + '</button></td></tr>';
+    '<td style="text-align:center"><button class="ib acobs' + (r.ac.obs ? ' tem' : '') + '" data-act="ac-obs" data-k="' + esc(r.key) + '" aria-label="' + (r.ac.obs ? 'Ver ou editar observações' : 'Escrever observações') + '" title="' + esc(r.ac.obs ? acHist(r.ac).length + ' observação(ões). Última, ' + fmtDH(r.ac.obsEm) + ': ' + r.ac.obs.slice(0, 250) : 'Escrever observações') + '">' + ic.edit + (acHist(r.ac).length ? '<span class="obsn">' + acHist(r.ac).length + '</span>' : '') + '</button><button class="ib acobs' + (anxDe(r.key).length ? ' tem' : '') + '" data-act="ac-anx" data-k="' + esc(r.key) + '" aria-label="Anexos" title="' + (anxDe(r.key).length ? esc(anxDe(r.key).map(a => a.nome).join(', ')) : 'Anexar arquivo') + '">' + ic.clip + (anxDe(r.key).length ? '<span class="obsn">' + anxDe(r.key).length + '</span>' : '') + '</button></td></tr>';
   app.innerHTML = '<div class="stack"><div class="row"><div class="grow" style="flex:1 1 280px"><h1 style="margin:0">Acompanhamento</h1><p class="small mute" style="margin:2px 0 0">Próximos passos dos silos com parecer Liberado com restrição ou Não liberado, das inspeções e dos vistoriados. Só administradores veem esta tela.</p></div><button class="btn" data-act="ac-xlsx">' + ic.dl + 'Exportar Excel</button></div>' +
     '<div class="kpis">' + [['Orçamento pendente', cnt(''), 'var(--c1)'], ['Em andamento', cnt('and'), 'var(--amber)'], ['Solicitação de compras', cnt('sc'), 'light-dark(#1565c0,#64b5f6)'], ['Compra confirmada', cnt('conf'), 'var(--ok)']].map(([t, n, c]) => '<div class="kpi"><span>' + t + '</span><b' + (c && n ? ' style="color:' + c + '"' : '') + '>' + n + '</b></div>').join('') + '</div>' +
-    '<div class="filt"><label class="srch">' + ic.search + '<input type="search" id="acQ" value="' + esc(acQ) + '" placeholder="Nº, TAG, unidade, modelo, fornecedor ou compra"></label><datalist id="acNA"><option value="NA">Não se aplica</option></datalist>' + sel('acAn', acAn, [['', 'Análise: todas'], ['nao', 'Não liberado'], ['parc', 'Liberado com restrição']]) + sel('acOrc', acOrc, [['', 'Orçamento: todos'], ['pen', 'Pendente'], ['and', 'Em andamento'], ['sc', 'Aberto solicitação de compras'], ['conf', 'Confirmação de compra']]) + '</div>' +
+    '<div class="filt"><label class="srch">' + ic.search + '<input type="search" id="acQ" value="' + esc(acQ) + '" placeholder="Nº, TAG, unidade, fornecedor, ART ou compra"></label>' + sel('acAn', acAn, [['', 'Análise: todas'], ['nao', 'Não liberado'], ['parc', 'Liberado com restrição']]) + sel('acOrc', acOrc, [['', 'Orçamento: todos'], ['pen', 'Pendente'], ['and', 'Em andamento'], ['sc', 'Aberto solicitação de compras'], ['conf', 'Confirmação de compra']]) + '</div>' +
     (all.length ? '<div class="card" style="padding:0;overflow-x:auto"><table class="tbl tacomp"><thead><tr>' + ACCOLS.map(([k, t]) => '<th><button class="thsort" data-act="acsort" data-k="' + k + '" aria-sort="' + (acSort.k === k ? (acSort.d < 0 ? 'descending' : 'ascending') : 'none') + '">' + t + '<span class="sa">' + (acSort.k === k ? (acSort.d < 0 ? '▼' : '▲') : '⇅') + '</span></button></th>').join('') + '</tr></thead><tbody>' + l.map(tr).join('') + '</tbody></table></div><p class="small mute" style="margin:0" id="acRodape">' + acRodape(l, all) + '</p>'
       : '<div class="card empty">Nenhum silo com restrição ainda. Assim que um silo receber o parecer Liberado com restrição ou Não liberado (na inspeção ou no vistoriado), ele aparece aqui.</div>') + '</div>';
 }
@@ -913,7 +993,7 @@ const acRodape = (l, all) => l.length + ' de ' + all.length + ' silo(s)' + (l.so
 let acTodas = [];
 function acSalvar(el) {
   const k = el.dataset.k, f = el.dataset.ac; S.acomp = S.acomp || {}; const o = S.acomp[k] = Object.assign({}, S.acomp[k] || {});
-  o[f] = f === 'valor' ? lerRS(el.value) : el.value.trim(); if (o[f] === '') delete o[f]; o.em = todayISO(); o.por = ME ? (ME.nome || ME.email) : ''; if (!o.laudo && !o.orc && !o.conf && !o.obs && o.valor === undefined) delete S.acomp[k];
+  o[f] = f === 'valor' ? lerRS(el.value) : el.value.trim(); if (o[f] === '') delete o[f]; o.em = todayISO(); o.por = ME ? (ME.nome || ME.email) : ''; if (!o.laudo && !o.art && !o.orc && !o.conf && !o.obs && o.valor === undefined) delete S.acomp[k];
   S.updated = Date.now(); saveSettings();
   if (f === 'valor') { acRows.concat(acTodas).forEach(r => { if (r.key === k) r.ac = S.acomp[k] || {}; }); const rp = $('#acRodape'); if (rp) rp.innerHTML = acRodape(acRows, acTodas); }
   if (f === 'orc') { el.dataset.v = el.value; const inp = el.closest('tr') && el.closest('tr').querySelector('[data-ac=conf]'); if (inp) inp.placeholder = el.value === 'conf' ? 'Nº do pedido / data' : ''; }
@@ -946,8 +1026,8 @@ function acObsSheet(k) {
 }
 function acExportar() {
   const d = v => v ? fmtDate(v) : '', orcT = v => (ORC.find(o => o[0] === (v || '')) || ORC[0])[1];
-  const cab = ['Nº da inspeção', 'Prioridade', 'Pontos', 'TAG', 'Unidade', 'Código', 'Modelo', 'Origem', 'Análise', 'Data da análise', 'Laudo externo', 'Orçamento', 'Confirmação de compra', 'Valor (R$)', 'Observações (histórico)', 'Última observação em', 'Última observação por'];
-  const linhas = acRows.map(r => [r.num || '', r.pr ? r.pr.t : '', r.pr ? r.pr.n : '', r.tag, String(r.uni).replace(/^\s*\d+\s*-\s*/, ''), parseInt(codDe(r.uni)) || String(codDe(r.uni) || ''), r.mod, r.vist ? 'Vistoriado' : 'Inspeção', r.an.t, d(r.data), r.ac.laudo || '', orcT(r.ac.orc), r.ac.conf || '', typeof r.ac.valor === 'number' ? r.ac.valor : '', acHist(r.ac).map(e => fmtDH(e.em) + ' - ' + (e.por || '') + ': ' + e.t).join('\n'), fmtDH(r.ac.obsEm), r.ac.obsPor || '']);
+  const cab = ['Nº da inspeção', 'Prioridade', 'Pontos', 'TAG', 'Unidade', 'Código', 'Modelo', 'Origem', 'Análise', 'Data da análise', 'Laudo externo', 'Nº da ART', 'Orçamento', 'Confirmação de compra', 'Valor (R$)', 'Observações (histórico)', 'Última observação em', 'Última observação por'];
+  const linhas = acRows.map(r => [r.num || '', r.pr ? r.pr.t : '', r.pr ? r.pr.n : '', r.tag, String(r.uni).replace(/^\s*\d+\s*-\s*/, ''), parseInt(codDe(r.uni)) || String(codDe(r.uni) || ''), r.mod, r.vist ? 'Vistoriado' : 'Inspeção', r.an.t, d(r.data), r.forn, r.art, orcT(r.ac.orc), r.ac.conf || '', typeof r.ac.valor === 'number' ? r.ac.valor : '', acHist(r.ac).map(e => fmtDH(e.em) + ' - ' + (e.por || '') + ': ' + e.t).join('\n'), fmtDH(r.ac.obsEm), r.ac.obsPor || '']);
   baixar(xlsxBlob('Acompanhamento', [cab].concat(linhas)), 'acompanhamento-silos-' + hojeArq() + '.xlsx'); toast(linhas.length + ' linha(s) exportada(s)');
 }
 /* parecer do silo para os vistoriados (sem inspeção no app): só administradores */
@@ -957,7 +1037,7 @@ function vistParSheet(c) {
   el.innerHTML = '<div class="in" style="max-width:640px"><div class="hd"><b class="grow" style="font-size:18px">Parecer do silo · ' + esc((c.tag || '') + ' · ' + String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, '')) + '</b><button class="ib" data-x="1" aria-label="Fechar">' + ic.x + '</button></div><div class="bd stack">' +
     '<p class="small mute" style="margin:0">Silo vistoriado por empresa externa. Controle interno: não aparece no relatório nem para a unidade.</p>' +
     '<div class="recs">' + PAR.map(o => '<button class="rec rec-' + o.k + '" data-vp="' + o.k + '" aria-pressed="' + (par === o.k) + '"><svg viewBox="0 0 48 48" aria-hidden="true">' + REC_IC[o.k] + '</svg><b>' + o.t + '</b><span>' + o.d + '</span></button>').join('') + '</div>' +
-    '<label class="f"><span>Descrição breve</span><textarea id="vpTxt" rows="4" placeholder="O que foi constatado e o que deve ser feito.">' + esc(c.parecerTxt || '') + '</textarea></label>' +
+    '<label class="f"><span>Descrição breve</span><textarea id="vpTxt" rows="4" placeholder="O que foi constatado e o que deve ser feito.">' + esc(c.parecerTxt || '') + '</textarea></label>' + parForn(c, f => 'id="vp' + f + '"') + anexosBox(c.id) + '' +
     (c.parecerPor ? '<p class="small mute" style="margin:0">Último parecer: ' + esc(c.parecerPor) + (c.parecerEm ? ' em ' + esc(fmtDate(c.parecerEm)) : '') + '</p>' : '') +
     '<div class="row"><button class="btn" data-ins="1">' + ic.doc + 'Fazer inspeção mesmo assim</button><span class="grow"></span><button class="btn" data-x="1">Cancelar</button><button class="btn pri" data-ok="1">Salvar</button></div></div></div>';
   el.addEventListener('click', async e => {
@@ -966,7 +1046,7 @@ function vistParSheet(c) {
     if (e.target.closest('[data-ins]')) { el.remove(); const i = await criarInspCad(c); await openInsp(i.id); return; }
     if (e.target.closest('[data-ok]')) {
       const cc = silosCad().find(x => x.id === c.id); if (!cc) { el.remove(); return; }
-      Object.assign(cc, { parecer: par, parecerTxt: $('#vpTxt').value.trim(), parecerPor: ME ? (ME.nome || ME.email) : '', parecerEm: todayISO() });
+      Object.assign(cc, { parecer: par, parecerTxt: $('#vpTxt').value.trim(), parForn: ($('#vpparForn') ? $('#vpparForn').value.trim() : cc.parForn || ''), parArt: ($('#vpparArt') ? $('#vpparArt').value.trim() : cc.parArt || ''), parecerPor: ME ? (ME.nome || ME.email) : '', parecerEm: todayISO() });
       S.updated = Date.now(); saveSettings(); el.remove(); if (par) await numCad(cc); renderHome(); toast('Parecer salvo.' + (cc.parecerNum ? ' Nº ' + cc.parecerNum : ''));
     }
   });
@@ -1153,7 +1233,7 @@ function renderTop() {
   $('#btnHome').classList.toggle('hide', !cur && tela === 'insp');
 }
 function render() {
-  renderTop(); setSync(); app.classList.toggle('wide', !cur || tela !== 'insp');
+  renderTop(); setSync(); app.classList.toggle('wide', !cur || tela !== 'insp'); app.classList.toggle('xwide', tela === 'acomp');
   if (tela === 'unid' && isAdm()) { vUnid(); return; }
   if (tela === 'silcad' && isAdm()) { vSilCad(); return; }
   if (tela === 'users' && isAdm()) { vUsers(); return; }
@@ -1318,7 +1398,7 @@ function vSilo() {
     secs.map(sec => { const its = sec.itens; const st = its.map(it => NE((s.pontos[it.id] || {}).s)); const f = st.filter(Boolean).length; const worst = st.includes('ur') ? '#b71c1c' : st.includes('pr') ? '#d35400' : ''; return tile(sec.sec, sec.sec, its.length, f, worst, f + ' de ' + its.length); }).join('') + '</div>' +
     (isAdm() && LAUDO_ON ? laudoSecao(s) : '') +
     (cur.status === 'finalizada' && isAdm() ? '<section class="sec card stack" style="border-color:var(--brand);border-width:2px"><h2>Parecer do silo</h2><p class="small mute" style="margin:0">Controle interno. Não aparece no relatório nem para a unidade.</p>' + '<div class="recs">' + PAR.map(o => '<button class="rec rec-' + o.k + '" data-act="par" data-v="' + o.k + '" aria-pressed="' + (s.parecer === o.k) + '"' + (isAdm() ? '' : ' disabled') + '><svg viewBox="0 0 48 48" aria-hidden="true">' + REC_IC[o.k] + '</svg><b>' + o.t + '</b><span>' + o.d + '</span></button>').join('') + '</div>' +
-      '<b>Descrição breve</b>' + (isAdm() ? ta('tPar', b0 + '.parecerTxt', s.parecerTxt, 'O que foi constatado e o que deve ser feito.') + '<div class="row"><button class="btn sm aiBtn" data-act="ai-par">' + ic.spark + 'Organizar o texto</button></div>' : '<p style="margin:0;white-space:pre-wrap">' + esc(s.parecerTxt || '-') + '</p>') +
+      '<b>Descrição breve</b>' + (isAdm() ? ta('tPar', b0 + '.parecerTxt', s.parecerTxt, 'O que foi constatado e o que deve ser feito.') + '<div class="row"><button class="btn sm aiBtn" data-act="ai-par">' + ic.spark + 'Organizar o texto</button></div>' : '<p style="margin:0;white-space:pre-wrap">' + esc(s.parecerTxt || '-') + '</p>') + parForn(s, f => 'data-b="' + b0 + '.' + f + '"') + anexosBox(anxKey(cur, s)) +
  '</section>' : '') +
     '<section class="sec stack"><div class="row"><button class="btn pri" data-act="pdf-silo">' + ic.doc + 'Gerar relatório deste silo</button></div><div id="pdfOut"></div></section>' +
     '<div class="row">' + (i > 0 ? '<button class="btn" data-act="silo" data-id="' + cur.silos[i - 1].id + '">' + ic.back + esc(cur.silos[i - 1].nome) + '</button>' : '') + '<span class="grow"></span>' + (i < cur.silos.length - 1 ? '<button class="btn pri" data-act="silo" data-id="' + cur.silos[i + 1].id + '">' + esc(cur.silos[i + 1].nome) + ic.next + '</button>' : (cur.status !== 'finalizada' && cur.silos.length === 1 ? '<button class="btn pri" data-act="finalizar">Finalizar levantamento</button>' : '<button class="btn pri" data-act="back">Concluir</button>')) + '</div></div>';
@@ -1711,7 +1791,7 @@ async function genPdf(btn, silos) {
 }
 async function criarInspCad(c, semDono) {
   const i = novaInsp(); const un = unids().find(u => u.cod === c.cod); i.unidade = un ? unNome(un) : c.cod; if (un && un.reg) i.regional = un.reg; i.silos = [siloDoCad(c)]; if (c.parecerNum) i.num = c.parecerNum;
-  if (c.parecer || c.parecerTxt) ['parecer', 'parecerTxt', 'parecerPor', 'parecerEm'].forEach(k => { if (c[k]) i.silos[0][k] = c[k]; });
+  if (c.parecer || c.parecerTxt) ['parecer', 'parecerTxt', 'parecerPor', 'parecerEm', 'parForn', 'parArt'].forEach(k => { if (c[k]) i.silos[0][k] = c[k]; });
   if (semDono) { i.autor = ''; i.inspetor = ''; i.email = ''; i.origem = 'laudo'; }
   await store.put('insp', i); pushRemote(i); return i;
 }
@@ -1946,6 +2026,7 @@ document.addEventListener('click', async e => {
     case 'acsort': { const k = el.dataset.k; acSort = acSort.k !== k ? { k, d: -1 } : acSort.d < 0 ? { k, d: 1 } : { k: 'pri', d: -1 }; vAcomp(); break; }
     case 'ac-xlsx': if (isAdm()) acExportar(); break;
     case 'ac-obs': if (isAdm()) acObsSheet(el.dataset.k); break;
+    case 'ac-anx': if (isAdm()) { const r = acRows.find(x => x.key === el.dataset.k); anxSheet(el.dataset.k, r ? [r.num, r.tag, String(r.uni).replace(/^\s*\d+\s*-\s*/, '')].filter(Boolean).join(' · ') : ''); } break;
     case 'vist-par': { const c = silosCad().find(x => x.id === el.dataset.id); if (c && isAdm()) vistParSheet(c); break; }
     case 'start-cad': { const c = silosCad().find(x => x.id === el.dataset.id); if (!c) break; const i = await criarInspCad(c); await openInsp(i.id); break; }
     case 'open-silo': tela = 'insp'; await openInsp(el.dataset.id); siloId = el.dataset.sid; catId = null; render(); window.scrollTo(0, 0); break;
@@ -2090,7 +2171,7 @@ document.addEventListener('input', e => {
 ['#fileCam', '#fileGal', '#fileOne'].forEach(s => $(s).addEventListener('change', onFiles));
 $('#btnHome').addEventListener('click', () => { tela = 'insp'; cur = null; siloId = null; store.put('kv', '', 'last'); render(); });
 $('#btnCfg').addEventListener('click', () => { if (!$('#cfg')) renderCfg(); });
-window.addEventListener('online', () => { flush(); if (cur) uploadPending(cur); laudoUploadPend(); setSync(); });
+window.addEventListener('online', () => { flush(); if (cur) uploadPending(cur); laudoUploadPend(); anexoUploadPend(); setSync(); });
 window.addEventListener('offline', setSync);
 
 (async () => {
@@ -2114,7 +2195,7 @@ window.addEventListener('offline', setSync);
   if (RC) { await syncDown(); if (!cur) render(); else setSync(); }
   const last = await store.get('kv', 'last'); if (last && !cur) openInsp(last);
   for (const i of await store.all('insp')) if (!cur || i.id !== cur.id) await uploadPending(i);
-  laudoUploadPend();
+  laudoUploadPend(); anexoUploadPend();
   cadDasInsp(await store.all('insp'));
   if (SB_ON) {
     const puxar = async () => { if (!RC || document.hidden || !navigator.onLine) return; flush(); for (const i of await store.all('insp')) if (!i.num && !i.deleted && i.kind === 'insp2') await numerar(i); const m = await syncDown(); if (m && !cur && tela === 'insp' && !$('.sheet') && !document.body.classList.contains('auth') && !(document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) render(); };
