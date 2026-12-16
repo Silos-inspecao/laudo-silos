@@ -886,9 +886,11 @@ function anxLista(k) {
   const l = anxDe(k);
   return l.length ? l.map(a => '<div class="anxit"><span class="anxic">' + ic.clip + '</span><div style="flex:1;min-width:0"><button class="anxnome" data-anx="abrir" data-k="' + esc(k) + '" data-id="' + esc(a.id) + '" title="Abrir ou baixar">' + esc(a.nome) + '</button><div class="small mute">' + esc([a.tam ? anxTam(a.tam) : '', a.por, a.em ? fmtDH(a.em) : '', a.aid ? '' : SB_RO ? 'só neste aparelho (teste)' : 'aguardando envio'].filter(Boolean).join(' · ')) + '</div></div><button class="ib" data-anx="del" data-k="' + esc(k) + '" data-id="' + esc(a.id) + '" aria-label="Excluir anexo ' + esc(a.nome) + '" title="Excluir anexo">' + ic.trash + '</button></div>').join('') : '<p class="small mute" style="margin:0">Nenhum anexo.</p>';
 }
-function parForn(k) {
-  if (!isAdm()) return ''; const o = (S.acomp || {})[k] || {};
-  return '<div class="g2"><label class="f"><span>Fornecedor (laudo externo)</span><input type="text" list="parNA" data-ac="laudo" data-k="' + esc(k) + '" value="' + esc(o.laudo || '') + '" placeholder="Nome do fornecedor ou NA"></label><label class="f"><span>Nº da ART</span><input type="text" data-ac="art" data-k="' + esc(k) + '" value="' + esc(o.art || '') + '" placeholder="Nº da ART"></label></div><datalist id="parNA"><option value="NA">Não se aplica</option></datalist>';
+const PAR_NA = '<datalist id="parNA"><option value="NA">Não se aplica</option></datalist>';
+/* fornecedor do laudo externo e nº da ART: preenchidos no parecer (inspeção ou vistoriado); a aba Acompanhamento só mostra */
+function parForn(o, attr) {
+  if (!isAdm()) return '';
+  return '<div class="g2"><label class="f"><span>Fornecedor (laudo externo)</span><input type="text" list="parNA" ' + attr('parForn') + ' value="' + esc(o.parForn || '') + '" placeholder="Nome do fornecedor ou NA"></label><label class="f"><span>Nº da ART</span><input type="text" ' + attr('parArt') + ' value="' + esc(o.parArt || '') + '" placeholder="Nº da ART"></label></div>' + PAR_NA;
 }
 function anexosBox(k) {
   if (!isAdm()) return '';
@@ -961,29 +963,28 @@ async function acLinhas() {
   silosCad().forEach(c => { if (usados.has(c.id) || !ehVist(c)) return; const an = anCad(c); if (!['parc', 'nao'].includes(an.k)) return;
     const ab = todas.find(i => i.num && (i.silos || []).some(sl => ehDoCad(i, sl, c))); if (!ab && !c.parecerNum) numCad(c).then(() => { if (c.parecerNum && tela === 'acomp') render(); });
     out.push({ key: c.id, c, i: null, sl: null, num: (ab && ab.num) || c.parecerNum || '', uni: unDoCod(c.cod), tag: c.tag || '', mod: c.modelo || window.formaDe(c) || '', pr: prio(c, pc), an, data: c.parecerEm || '', vist: true }); });
-  out.forEach(r => { r.ac = (S.acomp || {})[r.key] || {}; if (r.i) r.num = r.i.num || ''; });
+  out.forEach(r => { r.ac = (S.acomp || {})[r.key] || {}; if (r.i) r.num = r.i.num || ''; const de = f => (r.sl && r.sl[f]) || (r.c && r.c[f]) || ''; r.forn = de('parForn') || r.ac.laudo || ''; r.art = de('parArt') || r.ac.art || ''; });
   return out;
 }
-const acSV = { num: r => r.num || '', pri: r => r.pr ? r.pr.n : -1, tag: r => r.tag, uni: r => String(r.uni).replace(/^\s*\d+\s*-\s*/, '').toLowerCase(), cod: r => parseInt(codDe(r.uni)) || 0, mod: r => String(r.mod).toLowerCase(), an: r => ({ nao: 1, parc: 2, lib: 3 })[r.an.k] || 0, data: r => r.data, laudo: r => r.ac.laudo || '', art: r => r.ac.art || '', orc: r => ORC.findIndex(o => o[0] === (r.ac.orc || '')), conf: r => r.ac.conf || '', valor: r => typeof r.ac.valor === 'number' ? r.ac.valor : -1, obs: r => r.ac.obsEm || (r.ac.obs ? '0' : '') };
+const acSV = { num: r => r.num || '', pri: r => r.pr ? r.pr.n : -1, tag: r => r.tag, uni: r => String(r.uni).replace(/^\s*\d+\s*-\s*/, '').toLowerCase(), cod: r => parseInt(codDe(r.uni)) || 0, mod: r => String(r.mod).toLowerCase(), an: r => ({ nao: 1, parc: 2, lib: 3 })[r.an.k] || 0, data: r => r.data, laudo: r => r.forn.toLowerCase(), art: r => r.art, orc: r => ORC.findIndex(o => o[0] === (r.ac.orc || '')), conf: r => r.ac.conf || '', valor: r => typeof r.ac.valor === 'number' ? r.ac.valor : -1, obs: r => r.ac.obsEm || (r.ac.obs ? '0' : '') };
 const ACCOLS = [['num', 'Nº da<br>inspeção'], ['pri', 'Prioridade'], ['tag', 'TAG'], ['uni', 'Unidade'], ['cod', 'Código'], ['mod', 'Modelo'], ['an', 'Análise'], ['data', 'Data da<br>análise'], ['laudo', 'Laudo externo'], ['art', 'Nº da<br>ART'], ['orc', 'Orçamento'], ['conf', 'Confirmação<br>de compra'], ['valor', 'Valor<br>(R$)'], ['obs', 'Obs. e<br>anexos']];
 async function vAcomp() {
   const all = await acLinhas(); if (tela !== 'acomp') return;
   const q = acQ.trim().toLowerCase();
-  let l = all.filter(r => (!acOrc || (r.ac.orc || '') === (acOrc === 'pen' ? '' : acOrc)) && (!acAn || r.an.k === acAn) && (!q || [r.num, r.tag, r.uni, r.mod, r.ac.conf, r.ac.laudo, r.ac.art, acHist(r.ac).map(e => e.t + ' ' + e.por).join(' ')].join(' ').toLowerCase().includes(q)));
+  let l = all.filter(r => (!acOrc || (r.ac.orc || '') === (acOrc === 'pen' ? '' : acOrc)) && (!acAn || r.an.k === acAn) && (!q || [r.num, r.tag, r.uni, r.mod, r.ac.conf, r.forn, r.art, acHist(r.ac).map(e => e.t + ' ' + e.por).join(' ')].join(' ').toLowerCase().includes(q)));
   if (acSort.k && acSV[acSort.k]) { const f = acSV[acSort.k]; l.sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * acSort.d || (b.pr ? b.pr.n : 0) - (a.pr ? a.pr.n : 0); }); }
   acRows = l; acTodas = all;
   const sel = (id, val, opts) => '<select id="' + id + '" class="fsel">' + opts.map(([v, t]) => '<option value="' + v + '"' + (v === val ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
   const cnt = k => all.filter(r => (r.ac.orc || '') === k).length;
   const tr = r => '<tr><td>' + (r.num ? '<b class="num" style="white-space:nowrap">' + esc(r.num) + '</b>' : '<span class="small mute">gerando…</span>') + '</td><td>' + prioPill(r.pr) + '</td><td><b>' + esc(r.tag || '—') + '</b></td><td style="white-space:normal">' + esc(String(r.uni).replace(/^\s*\d+\s*-\s*/, ''))+ '</td><td>' + esc(codDe(r.uni) || '—') + '</td><td class="small" style="white-space:normal">' + esc(r.mod || '—') + '</td><td><span class="pill ' + r.an.c + '">' + r.an.t + '</span></td><td class="small">' + (r.data ? esc(fmtDate(r.data)) : '—') + '</td>' +
-    '<td><input type="text" class="acinp" list="acNA" data-ac="laudo" data-k="' + esc(r.key) + '" value="' + esc(r.ac.laudo || '') + '" placeholder="Nome/NA" title="Fornecedor do laudo externo, ou NA se não teve"></td>' +
-    '<td><input type="text" class="acinp acart" data-ac="art" data-k="' + esc(r.key) + '" value="' + esc(r.ac.art || '') + '" placeholder="Nº ART"></td>' +
+    '<td class="small" style="white-space:normal">' + (r.forn ? esc(r.forn) : '<span class="mute">—</span>') + '</td><td class="small">' + (r.art ? esc(r.art) : '<span class="mute">—</span>') + '</td>' +
     '<td><select class="acsel acorc" data-ac="orc" data-k="' + esc(r.key) + '" data-v="' + esc(r.ac.orc || '') + '">' + ORC.map(([v, t]) => '<option value="' + v + '"' + (v === (r.ac.orc || '') ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></td>' +
     '<td><input type="text" class="acinp" data-ac="conf" data-k="' + esc(r.key) + '" value="' + esc(r.ac.conf || '') + '" placeholder="' + (r.ac.orc === 'conf' ? 'Nº do pedido / data' : '') + '"></td>' +
     '<td><input type="text" inputmode="decimal" class="acinp acval" data-ac="valor" data-k="' + esc(r.key) + '" value="' + esc(typeof r.ac.valor === 'number' ? 'R$ ' + fmtRS(r.ac.valor) : '') + '" placeholder="R$ 0,00"></td>' +
     '<td style="text-align:center"><button class="ib acobs' + (r.ac.obs ? ' tem' : '') + '" data-act="ac-obs" data-k="' + esc(r.key) + '" aria-label="' + (r.ac.obs ? 'Ver ou editar observações' : 'Escrever observações') + '" title="' + esc(r.ac.obs ? acHist(r.ac).length + ' observação(ões). Última, ' + fmtDH(r.ac.obsEm) + ': ' + r.ac.obs.slice(0, 250) : 'Escrever observações') + '">' + ic.edit + (acHist(r.ac).length ? '<span class="obsn">' + acHist(r.ac).length + '</span>' : '') + '</button><button class="ib acobs' + (anxDe(r.key).length ? ' tem' : '') + '" data-act="ac-anx" data-k="' + esc(r.key) + '" aria-label="Anexos" title="' + (anxDe(r.key).length ? esc(anxDe(r.key).map(a => a.nome).join(', ')) : 'Anexar arquivo') + '">' + ic.clip + (anxDe(r.key).length ? '<span class="obsn">' + anxDe(r.key).length + '</span>' : '') + '</button></td></tr>';
   app.innerHTML = '<div class="stack"><div class="row"><div class="grow" style="flex:1 1 280px"><h1 style="margin:0">Acompanhamento</h1><p class="small mute" style="margin:2px 0 0">Próximos passos dos silos com parecer Liberado com restrição ou Não liberado, das inspeções e dos vistoriados. Só administradores veem esta tela.</p></div><button class="btn" data-act="ac-xlsx">' + ic.dl + 'Exportar Excel</button></div>' +
     '<div class="kpis">' + [['Orçamento pendente', cnt(''), 'var(--c1)'], ['Em andamento', cnt('and'), 'var(--amber)'], ['Solicitação de compras', cnt('sc'), 'light-dark(#1565c0,#64b5f6)'], ['Compra confirmada', cnt('conf'), 'var(--ok)']].map(([t, n, c]) => '<div class="kpi"><span>' + t + '</span><b' + (c && n ? ' style="color:' + c + '"' : '') + '>' + n + '</b></div>').join('') + '</div>' +
-    '<div class="filt"><label class="srch">' + ic.search + '<input type="search" id="acQ" value="' + esc(acQ) + '" placeholder="Nº, TAG, unidade, fornecedor, ART ou compra"></label><datalist id="acNA"><option value="NA">Não se aplica</option></datalist>' + sel('acAn', acAn, [['', 'Análise: todas'], ['nao', 'Não liberado'], ['parc', 'Liberado com restrição']]) + sel('acOrc', acOrc, [['', 'Orçamento: todos'], ['pen', 'Pendente'], ['and', 'Em andamento'], ['sc', 'Aberto solicitação de compras'], ['conf', 'Confirmação de compra']]) + '</div>' +
+    '<div class="filt"><label class="srch">' + ic.search + '<input type="search" id="acQ" value="' + esc(acQ) + '" placeholder="Nº, TAG, unidade, fornecedor, ART ou compra"></label>' + sel('acAn', acAn, [['', 'Análise: todas'], ['nao', 'Não liberado'], ['parc', 'Liberado com restrição']]) + sel('acOrc', acOrc, [['', 'Orçamento: todos'], ['pen', 'Pendente'], ['and', 'Em andamento'], ['sc', 'Aberto solicitação de compras'], ['conf', 'Confirmação de compra']]) + '</div>' +
     (all.length ? '<div class="card" style="padding:0;overflow-x:auto"><table class="tbl tacomp"><thead><tr>' + ACCOLS.map(([k, t]) => '<th><button class="thsort" data-act="acsort" data-k="' + k + '" aria-sort="' + (acSort.k === k ? (acSort.d < 0 ? 'descending' : 'ascending') : 'none') + '">' + t + '<span class="sa">' + (acSort.k === k ? (acSort.d < 0 ? '▼' : '▲') : '⇅') + '</span></button></th>').join('') + '</tr></thead><tbody>' + l.map(tr).join('') + '</tbody></table></div><p class="small mute" style="margin:0" id="acRodape">' + acRodape(l, all) + '</p>'
       : '<div class="card empty">Nenhum silo com restrição ainda. Assim que um silo receber o parecer Liberado com restrição ou Não liberado (na inspeção ou no vistoriado), ele aparece aqui.</div>') + '</div>';
 }
@@ -1027,7 +1028,7 @@ function acObsSheet(k) {
 function acExportar() {
   const d = v => v ? fmtDate(v) : '', orcT = v => (ORC.find(o => o[0] === (v || '')) || ORC[0])[1];
   const cab = ['Nº da inspeção', 'Prioridade', 'Pontos', 'TAG', 'Unidade', 'Código', 'Modelo', 'Origem', 'Análise', 'Data da análise', 'Laudo externo', 'Nº da ART', 'Orçamento', 'Confirmação de compra', 'Valor (R$)', 'Observações (histórico)', 'Última observação em', 'Última observação por'];
-  const linhas = acRows.map(r => [r.num || '', r.pr ? r.pr.t : '', r.pr ? r.pr.n : '', r.tag, String(r.uni).replace(/^\s*\d+\s*-\s*/, ''), parseInt(codDe(r.uni)) || String(codDe(r.uni) || ''), r.mod, r.vist ? 'Vistoriado' : 'Inspeção', r.an.t, d(r.data), r.ac.laudo || '', r.ac.art || '', orcT(r.ac.orc), r.ac.conf || '', typeof r.ac.valor === 'number' ? r.ac.valor : '', acHist(r.ac).map(e => fmtDH(e.em) + ' - ' + (e.por || '') + ': ' + e.t).join('\n'), fmtDH(r.ac.obsEm), r.ac.obsPor || '']);
+  const linhas = acRows.map(r => [r.num || '', r.pr ? r.pr.t : '', r.pr ? r.pr.n : '', r.tag, String(r.uni).replace(/^\s*\d+\s*-\s*/, ''), parseInt(codDe(r.uni)) || String(codDe(r.uni) || ''), r.mod, r.vist ? 'Vistoriado' : 'Inspeção', r.an.t, d(r.data), r.forn, r.art, orcT(r.ac.orc), r.ac.conf || '', typeof r.ac.valor === 'number' ? r.ac.valor : '', acHist(r.ac).map(e => fmtDH(e.em) + ' - ' + (e.por || '') + ': ' + e.t).join('\n'), fmtDH(r.ac.obsEm), r.ac.obsPor || '']);
   baixar(xlsxBlob('Acompanhamento', [cab].concat(linhas)), 'acompanhamento-silos-' + hojeArq() + '.xlsx'); toast(linhas.length + ' linha(s) exportada(s)');
 }
 /* parecer do silo para os vistoriados (sem inspeção no app): só administradores */
@@ -1037,7 +1038,7 @@ function vistParSheet(c) {
   el.innerHTML = '<div class="in" style="max-width:640px"><div class="hd"><b class="grow" style="font-size:18px">Parecer do silo · ' + esc((c.tag || '') + ' · ' + String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, '')) + '</b><button class="ib" data-x="1" aria-label="Fechar">' + ic.x + '</button></div><div class="bd stack">' +
     '<p class="small mute" style="margin:0">Silo vistoriado por empresa externa. Controle interno: não aparece no relatório nem para a unidade.</p>' +
     '<div class="recs">' + PAR.map(o => '<button class="rec rec-' + o.k + '" data-vp="' + o.k + '" aria-pressed="' + (par === o.k) + '"><svg viewBox="0 0 48 48" aria-hidden="true">' + REC_IC[o.k] + '</svg><b>' + o.t + '</b><span>' + o.d + '</span></button>').join('') + '</div>' +
-    '<label class="f"><span>Descrição breve</span><textarea id="vpTxt" rows="4" placeholder="O que foi constatado e o que deve ser feito.">' + esc(c.parecerTxt || '') + '</textarea></label>' + parForn(c.id) + anexosBox(c.id) + '' +
+    '<label class="f"><span>Descrição breve</span><textarea id="vpTxt" rows="4" placeholder="O que foi constatado e o que deve ser feito.">' + esc(c.parecerTxt || '') + '</textarea></label>' + parForn(c, f => 'id="vp' + f + '"') + anexosBox(c.id) + '' +
     (c.parecerPor ? '<p class="small mute" style="margin:0">Último parecer: ' + esc(c.parecerPor) + (c.parecerEm ? ' em ' + esc(fmtDate(c.parecerEm)) : '') + '</p>' : '') +
     '<div class="row"><button class="btn" data-ins="1">' + ic.doc + 'Fazer inspeção mesmo assim</button><span class="grow"></span><button class="btn" data-x="1">Cancelar</button><button class="btn pri" data-ok="1">Salvar</button></div></div></div>';
   el.addEventListener('click', async e => {
@@ -1046,7 +1047,7 @@ function vistParSheet(c) {
     if (e.target.closest('[data-ins]')) { el.remove(); const i = await criarInspCad(c); await openInsp(i.id); return; }
     if (e.target.closest('[data-ok]')) {
       const cc = silosCad().find(x => x.id === c.id); if (!cc) { el.remove(); return; }
-      Object.assign(cc, { parecer: par, parecerTxt: $('#vpTxt').value.trim(), parecerPor: ME ? (ME.nome || ME.email) : '', parecerEm: todayISO() });
+      Object.assign(cc, { parecer: par, parecerTxt: $('#vpTxt').value.trim(), parForn: ($('#vpparForn') ? $('#vpparForn').value.trim() : cc.parForn || ''), parArt: ($('#vpparArt') ? $('#vpparArt').value.trim() : cc.parArt || ''), parecerPor: ME ? (ME.nome || ME.email) : '', parecerEm: todayISO() });
       S.updated = Date.now(); saveSettings(); el.remove(); if (par) await numCad(cc); renderHome(); toast('Parecer salvo.' + (cc.parecerNum ? ' Nº ' + cc.parecerNum : ''));
     }
   });
@@ -1398,7 +1399,7 @@ function vSilo() {
     secs.map(sec => { const its = sec.itens; const st = its.map(it => NE((s.pontos[it.id] || {}).s)); const f = st.filter(Boolean).length; const worst = st.includes('ur') ? '#b71c1c' : st.includes('pr') ? '#d35400' : ''; return tile(sec.sec, sec.sec, its.length, f, worst, f + ' de ' + its.length); }).join('') + '</div>' +
     (isAdm() && LAUDO_ON ? laudoSecao(s) : '') +
     (cur.status === 'finalizada' && isAdm() ? '<section class="sec card stack" style="border-color:var(--brand);border-width:2px"><h2>Parecer do silo</h2><p class="small mute" style="margin:0">Controle interno. Não aparece no relatório nem para a unidade.</p>' + '<div class="recs">' + PAR.map(o => '<button class="rec rec-' + o.k + '" data-act="par" data-v="' + o.k + '" aria-pressed="' + (s.parecer === o.k) + '"' + (isAdm() ? '' : ' disabled') + '><svg viewBox="0 0 48 48" aria-hidden="true">' + REC_IC[o.k] + '</svg><b>' + o.t + '</b><span>' + o.d + '</span></button>').join('') + '</div>' +
-      '<b>Descrição breve</b>' + (isAdm() ? ta('tPar', b0 + '.parecerTxt', s.parecerTxt, 'O que foi constatado e o que deve ser feito.') + '<div class="row"><button class="btn sm aiBtn" data-act="ai-par">' + ic.spark + 'Organizar o texto</button></div>' : '<p style="margin:0;white-space:pre-wrap">' + esc(s.parecerTxt || '-') + '</p>') + parForn(anxKey(cur, s)) + anexosBox(anxKey(cur, s)) +
+      '<b>Descrição breve</b>' + (isAdm() ? ta('tPar', b0 + '.parecerTxt', s.parecerTxt, 'O que foi constatado e o que deve ser feito.') + '<div class="row"><button class="btn sm aiBtn" data-act="ai-par">' + ic.spark + 'Organizar o texto</button></div>' : '<p style="margin:0;white-space:pre-wrap">' + esc(s.parecerTxt || '-') + '</p>') + parForn(s, f => 'data-b="' + b0 + '.' + f + '"') + anexosBox(anxKey(cur, s)) +
  '</section>' : '') +
     '<section class="sec stack"><div class="row"><button class="btn pri" data-act="pdf-silo">' + ic.doc + 'Gerar relatório deste silo</button></div><div id="pdfOut"></div></section>' +
     '<div class="row">' + (i > 0 ? '<button class="btn" data-act="silo" data-id="' + cur.silos[i - 1].id + '">' + ic.back + esc(cur.silos[i - 1].nome) + '</button>' : '') + '<span class="grow"></span>' + (i < cur.silos.length - 1 ? '<button class="btn pri" data-act="silo" data-id="' + cur.silos[i + 1].id + '">' + esc(cur.silos[i + 1].nome) + ic.next + '</button>' : (cur.status !== 'finalizada' && cur.silos.length === 1 ? '<button class="btn pri" data-act="finalizar">Finalizar levantamento</button>' : '<button class="btn pri" data-act="back">Concluir</button>')) + '</div></div>';
@@ -1791,7 +1792,7 @@ async function genPdf(btn, silos) {
 }
 async function criarInspCad(c, semDono) {
   const i = novaInsp(); const un = unids().find(u => u.cod === c.cod); i.unidade = un ? unNome(un) : c.cod; if (un && un.reg) i.regional = un.reg; i.silos = [siloDoCad(c)]; if (c.parecerNum) i.num = c.parecerNum;
-  if (c.parecer || c.parecerTxt) ['parecer', 'parecerTxt', 'parecerPor', 'parecerEm'].forEach(k => { if (c[k]) i.silos[0][k] = c[k]; });
+  if (c.parecer || c.parecerTxt) ['parecer', 'parecerTxt', 'parecerPor', 'parecerEm', 'parForn', 'parArt'].forEach(k => { if (c[k]) i.silos[0][k] = c[k]; });
   if (semDono) { i.autor = ''; i.inspetor = ''; i.email = ''; i.origem = 'laudo'; }
   await store.put('insp', i); pushRemote(i); return i;
 }
