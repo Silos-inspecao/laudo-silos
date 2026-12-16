@@ -865,6 +865,30 @@ async function entrar() {
 }
 async function sair() { await store.put('kv', '', 'sessao'); await store.put('kv', '', 'last'); location.reload(); }
 const stInsp = i => i.status !== 'finalizada' ? { k: 'and', t: 'Em andamento', c: 'pam' } : { k: 'con', t: 'Concluído', c: 'pok' };
+/* parecer do silo para os vistoriados (sem inspeção no app): só administradores */
+function vistParSheet(c) {
+  let par = c.parecer || '';
+  const el = document.createElement('div'); el.className = 'sheet'; el.id = 'vpSh';
+  el.innerHTML = '<div class="in" style="max-width:640px"><div class="hd"><b class="grow" style="font-size:18px">Parecer do silo · ' + esc((c.tag || '') + ' · ' + String(unDoCod(c.cod)).replace(/^\s*\d+\s*-\s*/, '')) + '</b><button class="ib" data-x="1" aria-label="Fechar">' + ic.x + '</button></div><div class="bd stack">' +
+    '<p class="small mute" style="margin:0">Silo vistoriado por empresa externa. Controle interno: não aparece no relatório nem para a unidade.</p>' +
+    '<div class="recs">' + PAR.map(o => '<button class="rec rec-' + o.k + '" data-vp="' + o.k + '" aria-pressed="' + (par === o.k) + '"><svg viewBox="0 0 48 48" aria-hidden="true">' + REC_IC[o.k] + '</svg><b>' + o.t + '</b><span>' + o.d + '</span></button>').join('') + '</div>' +
+    '<label class="f"><span>Descrição breve</span><textarea id="vpTxt" rows="4" placeholder="O que foi constatado e o que deve ser feito.">' + esc(c.parecerTxt || '') + '</textarea></label>' +
+    (c.parecerPor ? '<p class="small mute" style="margin:0">Último parecer: ' + esc(c.parecerPor) + (c.parecerEm ? ' em ' + esc(fmtDate(c.parecerEm)) : '') + '</p>' : '') +
+    '<div class="row"><button class="btn" data-ins="1">' + ic.doc + 'Fazer inspeção mesmo assim</button><span class="grow"></span><button class="btn" data-x="1">Cancelar</button><button class="btn pri" data-ok="1">Salvar</button></div></div></div>';
+  el.addEventListener('click', async e => {
+    if (e.target === el || e.target.closest('[data-x]')) { el.remove(); return; }
+    const b = e.target.closest('[data-vp]'); if (b) { par = par === b.dataset.vp ? '' : b.dataset.vp; el.querySelectorAll('[data-vp]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.vp === par))); return; }
+    if (e.target.closest('[data-ins]')) { el.remove(); const i = await criarInspCad(c); await openInsp(i.id); return; }
+    if (e.target.closest('[data-ok]')) {
+      const cc = silosCad().find(x => x.id === c.id); if (!cc) { el.remove(); return; }
+      Object.assign(cc, { parecer: par, parecerTxt: $('#vpTxt').value.trim(), parecerPor: ME ? (ME.nome || ME.email) : '', parecerEm: todayISO() });
+      S.updated = Date.now(); saveSettings(); el.remove(); renderHome(); toast('Parecer salvo.');
+    }
+  });
+  document.body.appendChild(el);
+}
+/* parecer de silo vistoriado (laudo de empresa externa), guardado no cadastro */
+const anCad = c => { const o = (window.PARECER || []).find(x => x.k === (c && c.parecer)); if (o) return { k: o.k, t: o.t, c: o.k === 'lib' ? 'pok' : o.k === 'parc' ? 'pam' : 'p1' }; return c && c.parecerTxt ? { k: 'em', t: 'Análise em andamento', c: 'pam' } : { k: 'pend', t: 'Análise pendente', c: 'p2' }; };
 const anInfo = (i, sl) => { if (!i || i.status !== 'finalizada') return { k: '', t: '—', c: 'p4' }; const o = (window.PARECER || []).find(x => x.k === (sl && sl.parecer)); if (o) return { k: o.k, t: o.t, c: o.k === 'lib' ? 'pok' : o.k === 'parc' ? 'pam' : 'p1' }; return sl && sl.parecerTxt ? { k: 'em', t: 'Análise em andamento', c: 'pam' } : { k: 'pend', t: 'Análise pendente', c: 'p2' }; };
 const unidsME = () => (!isAdm() && ME && Array.isArray(ME.unids) && ME.unids.length) ? ME.unids.map(String) : null;
 const podeUni = cod => { const l = unidsME(); return !l || l.includes(String(cod)); };
@@ -1089,7 +1113,7 @@ async function renderHome() {
   todas.sort((a, b) => String(b.num).localeCompare(String(a.num)));
   const usado = c => tudo.some(i => (i.silos || []).some(sl => ehDoCad(i, sl, c)));
   const PEN = { k: 'pen', t: 'Pendente', c: 'p4' }, VIS = { k: 'vis', t: 'Vistoriado', c: 'pvis' };
-  const pend = silosCad().filter(c => !usado(c) && podeUni(c.cod)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0) || (a.ord || 0) - (b.ord || 0)).map(c => ({ i: null, c, uni: unDoCod(c.cod), sl: { tag: c.tag, modelo: c.modelo, forma: c.forma }, st: ehVist(c) ? VIS : PEN, an: anInfo(null) }));
+  const pend = silosCad().filter(c => !usado(c) && podeUni(c.cod)).sort((a, b) => (parseInt(a.cod) || 0) - (parseInt(b.cod) || 0) || (a.ord || 0) - (b.ord || 0)).map(c => ({ i: null, c, uni: unDoCod(c.cod), sl: { tag: c.tag, modelo: c.modelo, forma: c.forma }, st: ehVist(c) ? VIS : PEN, an: ehVist(c) ? anCad(c) : anInfo(null) }));
   const pctx = prioCtx();
   pend.forEach(r => { r.pr = prio(r.c, pctx); }); pend.sort((a, b) => b.pr.n - a.pr.n || (parseInt(a.c.cod) || 0) - (parseInt(b.c.cod) || 0)); pend.forEach((r, k) => { r.seq = k + 1; });
   const ins = todas.flatMap(i => (i.silos && i.silos.length ? i.silos : [null]).map(sl => { const c = sl && silosCad().find(x => ehDoCad(i, sl, x)); return { i, sl, c, pr: prio(c || sl, pctx), uni: i.unidade, st: stInsp(i), an: anInfo(i, sl) }; }));
@@ -1104,7 +1128,7 @@ async function renderHome() {
   const kpi = (t, n, c, sub) => '<div class="kpi"><span>' + t + '</span><b' + (c ? ' style="color:' + c + '"' : '') + '>' + n + '</b>' + (sub ? '<small class="mute">' + sub + '</small>' : '') + '</div>';
   const nPen = base.filter(r => r.st.k === 'pen').length, nVis = base.filter(r => r.st.k === 'vis').length, nAnd = base.filter(r => r.st.k === 'and').length, nCon = base.filter(r => r.st.k === 'con').length, nAg = base.filter(r => ['pend', 'em'].includes(r.an.k)).length, nNao = base.filter(r => r.an.k === 'nao').length;
   const sel = (id, val, opts) => '<select id="' + id + '" class="fsel">' + opts.map(([v, t]) => '<option value="' + v + '"' + (v === val ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
-  const act = r => r.i ? 'data-act="open" data-id="' + esc(r.i.id) + '"' : 'data-act="start-cad" data-id="' + esc(r.c.id) + '"';
+  const act = r => r.i ? 'data-act="open" data-id="' + esc(r.i.id) + '"' : 'data-act="' + (isAdm() && ehVist(r.c) ? 'vist-par' : 'start-cad') + '" data-id="' + esc(r.c.id) + '"';
   const laudoBtn = r => { const k = laudoKey(r); if (!k) return '<span class="mute small">-</span>'; const l = laudoDe(k); return l ? '<button class="ib laudob" data-act="laudo-ver" data-k="' + esc(k) + '" aria-label="Abrir PDF do laudo técnico" title="PDF do laudo técnico">' + ic.laudo + '</button>' : ''; };
   const pdfBtn = r => r.i && r.i.status === 'finalizada' ? '<button class="ib pdfb" data-act="pdf-row" data-id="' + esc(r.i.id) + '" aria-label="Abrir PDF da inspeção ' + esc(r.i.num) + '" title="PDF da inspeção">' + ic.pdf + '</button>' : '<span class="mute small">-</span>';
   const modelo = r => r.sl ? r.sl.modelo || window.formaDe(r.sl) || '-' : '-';
@@ -1206,8 +1230,8 @@ function vSilo() {
     tile('Geral', 'Fotos do silo', 0, 0, '', nv + ' foto(s)') +
     secs.map(sec => { const its = sec.itens; const st = its.map(it => NE((s.pontos[it.id] || {}).s)); const f = st.filter(Boolean).length; const worst = st.includes('ur') ? '#b71c1c' : st.includes('pr') ? '#d35400' : ''; return tile(sec.sec, sec.sec, its.length, f, worst, f + ' de ' + its.length); }).join('') + '</div>' +
     (isAdm() && LAUDO_ON ? laudoSecao(s) : '') +
-    (cur.status === 'finalizada' && isAdm() ? '<section class="sec card stack" style="border-color:var(--brand);border-width:2px"><h2>Análise da manutenção</h2><p class="small mute" style="margin:0">Controle interno da manutenção. Não aparece no relatório nem para a unidade.</p>' + '<div class="recs">' + PAR.map(o => '<button class="rec rec-' + o.k + '" data-act="par" data-v="' + o.k + '" aria-pressed="' + (s.parecer === o.k) + '"' + (isAdm() ? '' : ' disabled') + '><svg viewBox="0 0 48 48" aria-hidden="true">' + REC_IC[o.k] + '</svg><b>' + o.t + '</b><span>' + o.d + '</span></button>').join('') + '</div>' +
-      '<b>Descrição breve</b>' + (isAdm() ? ta('tPar', b0 + '.parecerTxt', s.parecerTxt, 'O que a manutenção constatou e o que deve ser feito.') + '<div class="row"><button class="btn sm aiBtn" data-act="ai-par">' + ic.spark + 'Organizar o texto</button></div>' : '<p style="margin:0;white-space:pre-wrap">' + esc(s.parecerTxt || '-') + '</p>') +
+    (cur.status === 'finalizada' && isAdm() ? '<section class="sec card stack" style="border-color:var(--brand);border-width:2px"><h2>Parecer do silo</h2><p class="small mute" style="margin:0">Controle interno. Não aparece no relatório nem para a unidade.</p>' + '<div class="recs">' + PAR.map(o => '<button class="rec rec-' + o.k + '" data-act="par" data-v="' + o.k + '" aria-pressed="' + (s.parecer === o.k) + '"' + (isAdm() ? '' : ' disabled') + '><svg viewBox="0 0 48 48" aria-hidden="true">' + REC_IC[o.k] + '</svg><b>' + o.t + '</b><span>' + o.d + '</span></button>').join('') + '</div>' +
+      '<b>Descrição breve</b>' + (isAdm() ? ta('tPar', b0 + '.parecerTxt', s.parecerTxt, 'O que foi constatado e o que deve ser feito.') + '<div class="row"><button class="btn sm aiBtn" data-act="ai-par">' + ic.spark + 'Organizar o texto</button></div>' : '<p style="margin:0;white-space:pre-wrap">' + esc(s.parecerTxt || '-') + '</p>') +
  '</section>' : '') +
     '<section class="sec stack"><div class="row"><button class="btn pri" data-act="pdf-silo">' + ic.doc + 'Gerar relatório deste silo</button></div><div id="pdfOut"></div></section>' +
     '<div class="row">' + (i > 0 ? '<button class="btn" data-act="silo" data-id="' + cur.silos[i - 1].id + '">' + ic.back + esc(cur.silos[i - 1].nome) + '</button>' : '') + '<span class="grow"></span>' + (i < cur.silos.length - 1 ? '<button class="btn pri" data-act="silo" data-id="' + cur.silos[i + 1].id + '">' + esc(cur.silos[i + 1].nome) + ic.next + '</button>' : (cur.status !== 'finalizada' && cur.silos.length === 1 ? '<button class="btn pri" data-act="finalizar">Finalizar levantamento</button>' : '<button class="btn pri" data-act="back">Concluir</button>')) + '</div></div>';
@@ -1829,6 +1853,7 @@ document.addEventListener('click', async e => {
   switch (a) {
     case 'new-insp': { const i = novaInsp(); await store.put('insp', i); pushRemote(i); openInsp(i.id); break; }
     case 'open': openInsp(el.dataset.id); break;
+    case 'vist-par': { const c = silosCad().find(x => x.id === el.dataset.id); if (c && isAdm()) vistParSheet(c); break; }
     case 'start-cad': { const c = silosCad().find(x => x.id === el.dataset.id); if (!c) break; const i = await criarInspCad(c); await openInsp(i.id); break; }
     case 'open-silo': tela = 'insp'; await openInsp(el.dataset.id); siloId = el.dataset.sid; catId = null; render(); window.scrollTo(0, 0); break;
     case 'par': if (!isAdm() || !s) break; s.parecer = s.parecer === el.dataset.v ? '' : el.dataset.v; s.parecerPor = ME.nome || ME.email; s.parecerEm = todayISO(); save(); { const y = window.scrollY; render(); window.scrollTo(0, y); } break;
