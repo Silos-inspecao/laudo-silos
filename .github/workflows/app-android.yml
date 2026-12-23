@@ -1,0 +1,61 @@
+name: App Android (APK)
+# Gera o APK do app nativo (pasta app-nativo/) e publica numa versão de teste do GitHub,
+# de onde o arquivo pode ser baixado e instalado direto no celular, sem Play Store.
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['app-nativo/**', '.github/workflows/app-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: app-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app-nativo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app-nativo/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform android --no-install
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+      - name: Compilar APK
+        working-directory: app-nativo/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - name: Nomear APK
+        id: apk
+        run: |
+          V=$(node -p "require('./app.json').expo.version")
+          N="inspecao-silos-$V-build${{ github.run_number }}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$N"
+          echo "nome=$N" >> "$GITHUB_OUTPUT"
+          echo "versao=$V" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.nome }}
+          path: app-nativo/${{ steps.apk.outputs.nome }}
+      - name: Publicar para download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="app-android-build${{ github.run_number }}"
+          gh release create "$TAG" "${{ steps.apk.outputs.nome }}" \
+            --target "${{ github.sha }}" --prerelease \
+            --title "App Android ${{ steps.apk.outputs.versao }} (build ${{ github.run_number }})" \
+            --notes "APK de teste do app nativo, gerado do branch ${{ github.ref_name }}. Baixe o arquivo .apk abaixo pelo celular Android e abra para instalar."
